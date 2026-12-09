@@ -23,10 +23,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Setup MSYS2 (UCRT64 + GTK3)
-        uses: msys2/setup-msys2@v2
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
         with:
           msystem: UCRT64
           update: true
@@ -41,13 +43,15 @@ jobs:
       - name: Build and bundle portable Windows zip
         run: bash scripts/build_windows.sh
 
-      - name: Test bundled Windows executable and holocall.py parity
+      - name: Test C core, bundled Windows executable, and holocall.py parity
         run: |
+          make test-c
           HOLO_STUDIO_BIN=dist/holo_studio-windows-x64/holo_studio.exe \
             python3 tests/test_logo_studio.py
+          python3 tests/test_holocall.py --svg-only
 
       - name: Upload Windows portable build artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: holo_studio-windows-x64
           path: dist/holo_studio-windows-x64.zip

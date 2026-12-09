@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none';">
 <title>Holocall Studio</title>
 <style>
   :root {
@@ -292,7 +293,8 @@
     background: #05080c;
   }
 
-  #ui-preview-host svg {
+  #ui-preview-host svg,
+  #ui-preview-host img {
     display: block;
     max-width: min(100%, 620px);
     max-height: calc(100vh - 122px);
@@ -795,10 +797,11 @@
     );
 
     // ---------- defs ----------
+    const safeImgHref = escapeXml(String(imgHref || ""));
     p.push("<defs>");
     p.push(
       `<image id="src" x="${ix}" y="${iy}" width="${iw}" height="${ih}" ` +
-      `preserveAspectRatio="xMidYMid ${fit}" href="${imgHref}" xlink:href="${imgHref}"/>`
+      `preserveAspectRatio="xMidYMid ${fit}" href="${safeImgHref}" xlink:href="${safeImgHref}"/>`
     );
     p.push(tintFilter(
       "tMain", holo, o.contrast, o.glow,
@@ -1423,10 +1426,13 @@
         const n = Number(raw[k]);
         if (Number.isFinite(n)) out[k] = n;
       } else {
-        out[k] = String(raw[k]);
+        out[k] = String(raw[k]).slice(0, 128);
       }
     }
     out.signal = Math.max(0, Math.min(100, out.signal));
+    out.contrast = Math.max(0.5, Math.min(2.5, out.contrast));
+    out.glow = Math.max(0, Math.min(12, out.glow));
+    out.chroma = Math.max(0, Math.min(20, out.chroma));
     out.bands = Math.max(0, Math.min(10, out.bands));
     out.glitch = Math.max(0, Math.min(200, out.glitch));
     out.noise = Math.max(0, Math.min(1, out.noise));
@@ -1487,12 +1493,28 @@
     }
   }
 
+  let currentPreviewUrl = null;
+
   function schedulePreview() {
     if (previewScheduled) return;
     previewScheduled = true;
     requestAnimationFrame(() => {
       previewScheduled = false;
-      previewHost.innerHTML = buildSvg(state, currentImgHref, null, null, true);
+      const svgStr = buildSvg(state, currentImgHref, null, null, true);
+      const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      let img = previewHost.querySelector("img.ui-preview-img");
+      if (!img) {
+        img = document.createElement("img");
+        img.className = "ui-preview-img";
+        img.alt = "Holocall preview";
+        previewHost.textContent = "";
+        previewHost.appendChild(img);
+      }
+      const prevUrl = currentPreviewUrl;
+      currentPreviewUrl = url;
+      img.onload = () => { if (prevUrl) URL.revokeObjectURL(prevUrl); };
+      img.src = url;
     });
   }
 
@@ -1593,14 +1615,24 @@
   });
 
   // Image file loading (drag-and-drop & file picker)
+  const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+  const ALLOWED_MIMES = new Set([
+    "image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"
+  ]);
+
   function loadImageFile(file) {
     if (!file) return;
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setStatus("File too large (max 50 MB)");
+      return;
+    }
     const ext = (file.name.split(".").pop() || "").toLowerCase();
     const extMime = {
       png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg",
       gif: "image/gif", webp: "image/webp", svg: "image/svg+xml"
     };
-    const mime = extMime[ext] || file.type || "image/png";
+    const candidateMime = extMime[ext] || file.type || "";
+    const mime = ALLOWED_MIMES.has(candidateMime) ? candidateMime : "image/png";
     const reader = new FileReader();
     reader.onload = () => {
       let bytes = new Uint8Array(reader.result);

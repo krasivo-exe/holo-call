@@ -4,7 +4,7 @@ Turn any portrait, photo, logo, or illustration into a Cyberpunk-style animated 
 
 Holocall Studio runs **100% locally and offline** — no AI models, no cloud uploads, no accounts, and no telemetry. It is designed for **Linux Mint / Debian / Ubuntu** and includes three synchronized tools that produce identical results from the same seed and settings:
 
-- **`holo_studio`** — a lightweight native C + GTK3 + Cairo standalone desktop application (~195 KB binary, ~30–50 MB RAM, 110+ FPS editing) with a Black Ops 2–style layered vector emblem editor (169 symbols across Common, Tech, Vapor, Cyber, Corps, Gangs, Numbers 0–9, European Crests/Heraldry, and Regal EU/NA/Asia state emblems + custom text), live animated holocall preview, raw project save/load (`.holologo.json`), and instant PNG, GIF (~0.15s), and SVG export.
+- **`holo_studio`** — a lightweight native C + GTK3 + Cairo standalone desktop application (~200 KB binary, ~30–50 MB RAM, 110+ FPS editing) with a Black Ops 2–style layered vector emblem editor (**532 symbols across 16 modular icon packs**: 363 **Human-made** open-licensed icons from Game-icons.net, Phosphor Icons, Pixelarticons, Lucide Icons, and Kenney Game Icons + 169 **AI-generated** original packs, each visibly labeled `HUMAN` or `AI` with an `All | Human | AI` palette filter, plus custom text), live animated holocall preview, raw project save/load (`.holologo.json`), and instant PNG, GIF (~0.15s), and SVG export.
 - **`studio.html`** — a single-file offline web studio with live animated preview, drag-and-drop loading, JSON preset save/load, and in-browser SVG, PNG, and GIF export.
 - **`holocall.py`** — a zero-pip Python 3.8+ CLI for single-image rendering, preset overrides, and folder batch processing.
 
@@ -61,14 +61,14 @@ Open an existing raw project directly from the command line:
 ```
 
 Features:
-- **Modular Icon Packs (`icon_packs/*.holopack.json`)**: all **169 built-in vector symbols** are packaged as 9 standalone JSON icon packs (**Common**, **Tech**, **Vapor**, **Cyber**, **Corps**, **Gangs**, **0-9**, **Crests**, **Regal**). Import custom `.holopack.json` packs, export any pack to share or edit, toggle packs on/off, or manage installed packs directly from the **Import… / Export… / Packs…** bar in the GUI (or via CLI flags `--list-packs`, `--import-pack`, `--export-pack`, `--remove-pack`, `--packs-dir`).
+- **Modular Icon Packs (`icon_packs/*.holopack.json`) & Per-Icon Provenance Labels**: **532 built-in vector symbols** packaged across **16 standalone JSON packs** — **7 human-made open-licensed packs** (**Armory**, **Sci-Fi**, **Heraldry** via Game-icons.net CC BY 3.0; **Phosphor** MIT; **Pixel** via Pixelarticons MIT; **Lucide** ISC; **Kenney** CC0 1.0 — see `THIRD_PARTY_LICENSES.md`) and **9 original AI-generated packs** (**Common**, **Tech**, **Vapor**, **Cyber**, **Corps**, **Gangs**, **0-9**, **Crests**, **Regal**). Every icon displays a crisp `HUMAN` or `AI` corner badge and full license/author tooltip, with an **Origin: All | Human | AI** filter bar right above the palette. Import/export/toggle/remove packs from the **Import… / Export… / Packs…** bar or CLI flags (`--list-packs`, `--import-pack`, `--export-pack`, `--remove-pack`, `--packs-dir`), or convert any folder of SVGs with `python3 scripts/svg_to_holopack.py`.
 - **Black Ops 2–style layered editing**: direct drag/resize/rotate handles on a 512×512 canvas, custom **Text** layers, Fixed Scale vs. Free Scale stretch, Flip H/V (`F`/`V`), Fill / Outline / Fill+Outline toggle (`O`), opacity, luminance & neon color swatches, snap-to-grid & center guides, PFP circular crop guide, layer stack reordering, duplicate (`Ctrl+D`), copy/paste, and 64-step Undo/Redo (`Ctrl+Z`/`Ctrl+Y`).
 - **Live animated Holocall preview** sharing all 18 `holocall.py` / `presets/*.json` parameters.
 - **Save/Load raw projects** (`.holologo.json`) and export **Static PNG** (holocall or raw transparent logo), **Animated GIF** (0.15s direct `ffmpeg` pipe with built-in pure-C GIF89a fallback), and **SVG** (raw vector logo or `holocall.py`-identical animated holocall SVG).
 
 #### Creating & Sharing Custom Icon Packs (`.holopack.json`)
 
-Every pack uses the `holocall_icon_pack_v1` JSON schema with normalized `[-100, +100]` SVG path coordinates (`M/L/H/V/C/Q/Z`):
+Every pack uses the `holocall_icon_pack_v1` JSON schema with normalized `[-100, +100]` SVG path coordinates (`M/L/H/V/C/S/Q/T/A/Z`) and explicit per-icon provenance (`"human"`, `"ai"`, or `"unknown"` — backward compatible with older packs that omit these fields):
 
 ```json
 {
@@ -78,7 +78,10 @@ Every pack uses the `holocall_icon_pack_v1` JSON schema with normalized `[-100, 
   "description": "Custom vector emblems",
   "author": "Your Name",
   "version": "1.0",
-  "order": 100,
+  "order": 200,
+  "default_origin": "human",
+  "license": "CC0 1.0",
+  "source_url": "https://example.org/my-pack",
   "symbols": [
     {
       "id": "my_custom_bolt",
@@ -86,13 +89,21 @@ Every pack uses the `holocall_icon_pack_v1` JSON schema with normalized `[-100, 
       "fill_path": "M10,-90 L-45,5 L0,5 L-15,90 L45,-10 L0,-10 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "human"
     }
   ]
 }
 ```
 
-CLI pack management examples:
+Convert any folder of `.svg` files into a validated `.holopack.json` pack (zero pip packages):
+
+```bash
+python3 scripts/svg_to_holopack.py ./my_svgs/ -o my_pack.holopack.json \
+  --id my_pack --name "My Pack" --author "Your Name" --license "CC0 1.0" --origin human
+```
+
+CLI pack management examples (`--list-packs` prints `id`, `name`, `count`, `builtin/custom`, `version`, `origin`, and `license`):
 
 ```bash
 ./holo_studio --list-packs
@@ -153,13 +164,16 @@ python3 holocall.py ./portraits/ -o ./out/ --formats svg,png
 
 ```bash
 make test
+make asan   # AddressSanitizer + UndefinedBehaviorSanitizer on C core
 ```
 
 Or run each suite individually:
 
 ```bash
+make test-c
 python3 tests/test_holocall.py
 python3 tests/test_logo_studio.py
+node tests/test_studio_html.js
 ```
 
 ### 5. Included Presets (`presets/`)

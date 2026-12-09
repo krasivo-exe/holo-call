@@ -4,12 +4,26 @@
 #include <stdint.h>
 #include <stddef.h>
 
-#define LOGO_CANVAS_SIZE 512
-#define MAX_LAYERS       128
-#define MAX_HISTORY      64
-#define MAX_BANDS        16
+#define LOGO_CANVAS_SIZE  512
+#define MAX_LAYERS        128
+#define MAX_HISTORY       64
+#define MAX_BANDS         16
 
-#define HOLO_LOOP_SEC    4.0
+#define HOLO_LOOP_SEC     4.0
+
+/* Canonical parameter bounds shared across C, Python CLI, and Web Studio */
+#define HOLO_MIN_SIZE     64
+#define HOLO_MAX_SIZE     4096
+#define HOLO_MIN_GIF_SIZE 64
+#define HOLO_MAX_GIF_SIZE 1024
+#define HOLO_MIN_FPS      1
+#define HOLO_MAX_FPS      30
+#define HOLO_MAX_BANDS    10
+#define HOLO_MAX_GLITCH   200
+#define HOLO_MIN_CONTRAST 0.5
+#define HOLO_MAX_CONTRAST 2.5
+#define HOLO_MAX_GLOW     12.0
+#define HOLO_MAX_CHROMA   20.0
 
 typedef enum {
     STYLE_FILL    = 0,
@@ -64,9 +78,9 @@ typedef struct {
     int bands;              /* 0..10 */
     double noise;           /* 0.0..1.0 */
     int seed;
-    int size;               /* PNG output width */
-    int gif_size;           /* GIF output width */
-    int fps;                /* GIF fps */
+    int size;               /* PNG output width (64..4096) */
+    int gif_size;           /* GIF output width (64..1024) */
+    int fps;                /* GIF fps (1..30) */
 } HoloConfig;
 
 typedef struct {
@@ -100,13 +114,18 @@ typedef struct {
     double flicker_dur;
 } HoloPlan;
 
+/* Heap-backed ring buffer undo/redo stack (eliminates 3MB memmove & stack pressure) */
 typedef struct {
-    LogoProject states[MAX_HISTORY];
-    int count;
-    int cursor;             /* index of current state */
+    LogoProject *slots;     /* heap array of cap entries */
+    uint64_t    *revs;      /* monotonic revision id per slot */
+    int          cap;       /* MAX_HISTORY */
+    int          head;      /* physical index of oldest state */
+    int          count;     /* number of valid states (0..cap) */
+    int          cursor;    /* logical offset from head (0..count-1) */
+    uint64_t     next_rev;  /* next revision id to assign */
 } HistoryStack;
 
-/* Inline helpers for Mulberry32 & defaults */
+/* Inline helpers for Mulberry32 */
 static inline void m32_init(Mulberry32 *rng, int seed) {
     rng->state = (uint32_t)seed;
 }
@@ -125,9 +144,11 @@ static inline int m32_randint(Mulberry32 *rng, int lo, int hi) {
 }
 
 void holo_config_defaults(HoloConfig *cfg);
+void holo_config_clamp(HoloConfig *cfg);
 void logo_project_init_empty(LogoProject *proj);
 void logo_project_init_starter(LogoProject *proj);
 void layer_init_default(Layer *layer, const char *symbol_id, const char *display_name);
+int  logo_project_equals(const LogoProject *a, const LogoProject *b);
 
 int  parse_hex_rgb(const char *hex, double *r, double *g, double *b);
 void format_hex_rgb(double r, double g, double b, char out[16]);
@@ -137,11 +158,17 @@ double holo_discrete_double(const double *vals, int n, double dur, double t);
 int    holo_discrete_int(const int *vals, int n, double dur, double t);
 
 /* History helpers */
-void history_init(HistoryStack *h, const LogoProject *initial);
-void history_push(HistoryStack *h, const LogoProject *state);
-int  history_can_undo(const HistoryStack *h);
-int  history_can_redo(const HistoryStack *h);
-int  history_undo(HistoryStack *h, LogoProject *out);
-int  history_redo(HistoryStack *h, LogoProject *out);
+void     history_init(HistoryStack *h, const LogoProject *initial);
+void     history_free(HistoryStack *h);
+void     history_push(HistoryStack *h, const LogoProject *state);
+int      history_can_undo(const HistoryStack *h);
+int      history_can_redo(const HistoryStack *h);
+int      history_undo(HistoryStack *h, LogoProject *out);
+int      history_redo(HistoryStack *h, LogoProject *out);
+uint64_t history_current_rev(const HistoryStack *h);
+
+/* Cross-platform executable & bundled resource discovery (returns g_malloc'd string or NULL) */
+char *holo_get_exe_dir(const char *argv0);
+char *holo_find_bundled_dir(const char *argv0, const char *env_var, const char *subdir);
 
 #endif /* HOLO_MODEL_H */

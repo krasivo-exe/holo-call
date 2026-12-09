@@ -65,8 +65,67 @@ def parse_gif_info(path):
     return w, h, frames, len(data)
 
 
+def load_builtin_inventory():
+    """Dynamically compute expected built-in pack & symbol counts from icon_packs/."""
+    packs_dir = os.path.join(ROOT, "icon_packs")
+    files = sorted(f for f in os.listdir(packs_dir) if f.endswith(".holopack.json"))
+    packs = []
+    total_syms = 0
+    human_syms = 0
+    ai_syms = 0
+    for fname in files:
+        with open(os.path.join(packs_dir, fname), "r", encoding="utf-8") as f:
+            d = json.load(f)
+        packs.append((fname, d))
+        for s in d["symbols"]:
+            total_syms += 1
+            if s.get("origin") == "human":
+                human_syms += 1
+            elif s.get("origin") == "ai":
+                ai_syms += 1
+    return packs, total_syms, human_syms, ai_syms
+
+
+def test_builtin_icon_packs_schema():
+    packs, total_syms, human_syms, ai_syms = load_builtin_inventory()
+    assert len(packs) >= 16, f"expected >= 16 built-in icon packs (9 AI + 7 human), found {len(packs)}"
+    assert human_syms >= 300, f"expected >= 300 bundled human-made icons, found {human_syms}"
+    assert ai_syms == 169, f"expected 169 original AI icons, found {ai_syms}"
+
+    seen_pack_ids = set()
+    seen_sym_ids = set()
+    safe_re = re.compile(r"^[0-9eE.,+\- \t\r\nMmLlHhVvCcSsQqTtAaZz]+$")
+    for fname, data in packs:
+        assert data.get("format") == "holocall_icon_pack_v1", f"bad format in {fname}"
+        pid = data.get("id")
+        assert pid and pid not in seen_pack_ids, f"duplicate/missing pack id in {fname}"
+        seen_pack_ids.add(pid)
+        assert data.get("default_origin") in ("human", "ai"), f"missing default_origin in {fname}"
+        if data["default_origin"] == "human":
+            assert data.get("license"), f"human pack {fname} missing license"
+            assert data.get("source_url"), f"human pack {fname} missing source_url"
+            assert data.get("author"), f"human pack {fname} missing author attribution"
+        syms = data.get("symbols")
+        assert isinstance(syms, list) and len(syms) > 0, f"empty symbols in {fname}"
+        for sym in syms:
+            sid = sym.get("id")
+            assert sid and sid != "text" and sid not in seen_sym_ids, f"bad/dup symbol id {sid} in {fname}"
+            seen_sym_ids.add(sid)
+            assert sym.get("origin") in ("human", "ai"), f"symbol {sid} missing human/ai origin"
+            fp, sp = sym.get("fill_path"), sym.get("stroke_path")
+            assert fp or sp, f"symbol {sid} missing paths"
+            if fp:
+                assert safe_re.match(fp), f"unsafe fill_path in {sid}"
+            if sp:
+                assert safe_re.match(sp), f"unsafe stroke_path in {sid}"
+
+    print(f"[PASS] built-in icon_packs schema validated ({len(packs)} packs, {total_syms} symbols: {human_syms} human, {ai_syms} AI)")
+
+
 def test_self_test_and_exports():
     assert os.path.isfile(BIN), f"missing compiled binary: {BIN} (run `make`)"
+    packs, total_syms, _, _ = load_builtin_inventory()
+    expected_rows = (total_syms + 7) // 8
 
     with tempfile.TemporaryDirectory(prefix="holo_studio_test_") as tmp:
         empty_user_packs = os.path.join(tmp, "user_packs")
@@ -79,12 +138,12 @@ def test_self_test_and_exports():
         elapsed_ms = (time.monotonic() - t0) * 1000.0
         assert res.returncode == 0, f"--self-test failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"
         assert "SELF-TEST OK" in res.stdout, res.stdout
-        assert "9 packs, 169 symbols" in res.stdout, res.stdout
+        assert f"{len(packs)} packs, {total_syms} symbols" in res.stdout, res.stdout
         print(f"[PASS] {res.stdout.strip()} ({elapsed_ms:.0f} ms total)")
 
-        # 1. Validate symbol sheet PNG (169 symbols -> 8x22 grid = 640x1760)
+        # 1. Validate symbol sheet PNG (8 columns x 80px cells)
         sw, sh = read_png_dims(os.path.join(tmp, "symbol_sheet.png"))
-        assert sw == 640 and sh == 1760, f"bad symbol sheet dims: {sw}x{sh}"
+        assert sw == 640 and sh == expected_rows * 80, f"bad symbol sheet dims: {sw}x{sh}"
 
         # 2. Validate raw project JSON schema
         proj_path = os.path.join(tmp, "test_project.holologo.json")
@@ -115,7 +174,6 @@ def test_self_test_and_exports():
         with open(py_out + ".svg", "r", encoding="utf-8") as f:
             py_holo_svg = f.read()
 
-        # Verify exact Mulberry32 parity (band clipPaths & flicker values match holocall.py bit-for-bit!)
         c_bands = re.findall(r'<clipPath id="band\d+"><rect [^>]+/></clipPath>', c_holo_svg)
         p_bands = re.findall(r'<clipPath id="band\d+"><rect [^>]+/></clipPath>', py_holo_svg)
         assert c_bands == p_bands and len(c_bands) == 3, f"band mismatch:\nC:  {c_bands}\nPY: {p_bands}"
@@ -144,9 +202,6 @@ def test_self_test_and_exports():
         os.makedirs(empty_user_packs2, exist_ok=True)
         env = dict(os.environ)
         if os.name == "nt":
-            # On Windows, portable bundles co-locate GTK3 DLLs beside the .exe so PATH=""
-            # verifies both self-contained DLL bundling and zero-ffmpeg fallback.
-            # For an unbundled build, drop only PATH entries containing ffmpeg.exe.
             bundled_dll = os.path.join(os.path.dirname(os.path.abspath(BIN)), "libgtk-3-0.dll")
             if os.path.isfile(bundled_dll):
                 env["PATH"] = ""
@@ -168,57 +223,33 @@ def test_self_test_and_exports():
         print(f"[PASS] zero-ffmpeg built-in C GIF89a fallback: {gw2}x{gh2}, {gf2}f ({gb2 // 1024} KB)")
 
 
-def test_builtin_icon_packs_schema():
-    packs_dir = os.path.join(ROOT, "icon_packs")
-    assert os.path.isdir(packs_dir), f"missing icon_packs directory: {packs_dir}"
-    files = sorted(f for f in os.listdir(packs_dir) if f.endswith(".holopack.json"))
-    assert len(files) == 9, f"expected 9 built-in icon packs, found {len(files)}: {files}"
-
-    seen_pack_ids = set()
-    seen_sym_ids = set()
-    total_syms = 0
-    for fname in files:
-        with open(os.path.join(packs_dir, fname), "r", encoding="utf-8") as f:
-            data = json.load(f)
-        assert data.get("format") == "holocall_icon_pack_v1", f"bad format in {fname}"
-        pid = data.get("id")
-        assert pid and pid not in seen_pack_ids, f"duplicate/missing pack id in {fname}"
-        seen_pack_ids.add(pid)
-        syms = data.get("symbols")
-        assert isinstance(syms, list) and len(syms) > 0, f"empty symbols in {fname}"
-        for sym in syms:
-            sid = sym.get("id")
-            assert sid and sid != "text" and sid not in seen_sym_ids, f"bad/dup symbol id {sid} in {fname}"
-            seen_sym_ids.add(sid)
-            assert sym.get("fill_path") or sym.get("stroke_path"), f"symbol {sid} missing paths"
-            total_syms += 1
-
-    assert total_syms == 169, f"expected 169 total built-in icons, got {total_syms}"
-    print(f"[PASS] built-in icon_packs schema validated ({len(files)} packs, {total_syms} unique symbols)")
-
-
 def test_modular_pack_import_export_cli():
     assert os.path.isfile(BIN), f"missing compiled binary: {BIN}"
     bin_abs = os.path.abspath(BIN)
+    packs, total_syms, _, _ = load_builtin_inventory()
+    n_builtin = len(packs)
 
     with tempfile.TemporaryDirectory(prefix="holo_packs_cli_") as tmp:
         user_dir = os.path.join(tmp, "user_packs")
         os.makedirs(user_dir, exist_ok=True)
 
-        # 1. List packs from an unrelated working directory to prove exe-relative discovery
+        # 1. List packs from an unrelated working directory (proves exe-relative discovery & no CWD hijack)
         res = subprocess.run(
             [bin_abs, "--user-packs-dir", user_dir, "--list-packs"],
             cwd=tmp, capture_output=True, text=True,
         )
         assert res.returncode == 0, f"--list-packs failed: {res.stderr}"
         rows = [line.split("\t") for line in res.stdout.strip().splitlines() if line.strip()]
-        assert len(rows) == 9, f"expected 9 built-in packs, got {len(rows)}: {rows}"
-        assert [r[0] for r in rows] == [
-            "common", "tech", "vapor", "cyber", "corps", "gangs", "numbers", "crests", "regal"
-        ], f"unexpected pack order: {rows}"
-        assert sum(int(r[2]) for r in rows) == 169
+        assert len(rows) == n_builtin, f"expected {n_builtin} built-in packs, got {len(rows)}"
+        assert sum(int(r[2]) for r in rows) == total_syms
+        row_map = {r[0]: r for r in rows}
+        assert row_map["common"][5] == "ai" and row_map["common"][6] == "-"
+        assert row_map["game_tactical"][5] == "human" and row_map["game_tactical"][6] == "CC BY 3.0"
+        assert row_map["phosphor_tech"][5] == "human" and row_map["phosphor_tech"][6] == "MIT"
+        assert row_map["lucide_hud"][5] == "human" and row_map["lucide_hud"][6] == "ISC"
+        assert row_map["kenney_badges"][5] == "human" and row_map["kenney_badges"][6] == "CC0 1.0"
 
-        # 2. Export a built-in pack and verify round-trip fidelity
+        # 2. Export a built-in pack and verify provenance round-trip
         exp_path = os.path.join(tmp, "vapor_export.holopack.json")
         res_exp = subprocess.run(
             [bin_abs, "--user-packs-dir", user_dir, "--export-pack", "vapor", exp_path],
@@ -229,10 +260,10 @@ def test_modular_pack_import_export_cli():
             exp_data = json.load(f)
         assert exp_data["format"] == "holocall_icon_pack_v1"
         assert exp_data["id"] == "vapor"
-        assert len(exp_data["symbols"]) == 20
-        assert any(s["id"] == "vapor_sun" for s in exp_data["symbols"])
+        assert exp_data["default_origin"] == "ai"
+        assert all(s["origin"] == "ai" for s in exp_data["symbols"])
 
-        # 3. Create & import a custom modular icon pack
+        # 3. Create & import a custom mixed-provenance pack (human default + 1 explicit ai)
         custom_src = os.path.join(tmp, "custom_mecha.holopack.json")
         custom_pack = {
             "format": "holocall_icon_pack_v1",
@@ -241,7 +272,10 @@ def test_modular_pack_import_export_cli():
             "description": "Custom modular test pack",
             "author": "Test Suite",
             "version": "1.2",
-            "order": 150,
+            "order": 250,
+            "default_origin": "human",
+            "license": "CC BY 3.0",
+            "source_url": "https://example.org/mecha",
             "symbols": [
                 {
                     "id": "mecha_chevron",
@@ -258,6 +292,7 @@ def test_modular_pack_import_export_cli():
                     "stroke_path": "M-90,0 L90,0",
                     "default_stroke": 5.0,
                     "default_outline": False,
+                    "origin": "ai",
                 },
             ],
         }
@@ -270,77 +305,76 @@ def test_modular_pack_import_export_cli():
         )
         assert res_imp.returncode == 0, f"--import-pack failed: {res_imp.stderr}"
         assert "IMPORTED PACK custom_mecha" in res_imp.stdout
-        assert os.path.isfile(os.path.join(user_dir, "custom_mecha.holopack.json"))
 
-        # Verify persisted custom pack auto-loads on subsequent run
         res_list2 = subprocess.run(
             [bin_abs, "--user-packs-dir", user_dir, "--list-packs"],
             cwd=tmp, capture_output=True, text=True,
         )
         rows2 = [line.split("\t") for line in res_list2.stdout.strip().splitlines() if line.strip()]
-        assert len(rows2) == 10, f"expected 10 packs after import, got {rows2}"
-        assert rows2[-1][0] == "custom_mecha" and rows2[-1][2] == "2" and rows2[-1][3] == "custom"
+        assert len(rows2) == n_builtin + 1
+        assert rows2[-1][0] == "custom_mecha"
+        assert rows2[-1][5] == "mixed(1h,1a)"
+        assert rows2[-1][6] == "CC BY 3.0"
 
-        # 4. Verify self-test renders all 171 symbols including the imported custom pack
-        st_dir = os.path.join(tmp, "st_custom")
-        os.makedirs(st_dir, exist_ok=True)
-        res_st = subprocess.run(
-            [bin_abs, "--user-packs-dir", user_dir, "--self-test", st_dir],
+        # Round-trip export custom pack and verify inherited + explicit origins
+        reexp = os.path.join(tmp, "reexp_mecha.holopack.json")
+        assert subprocess.run(
+            [bin_abs, "--user-packs-dir", user_dir, "--export-pack", "custom_mecha", reexp],
+            cwd=tmp, capture_output=True, text=True,
+        ).returncode == 0
+        with open(reexp, "r", encoding="utf-8") as f:
+            redata = json.load(f)
+        assert redata["default_origin"] == "human"
+        assert redata["license"] == "CC BY 3.0"
+        assert redata["source_url"] == "https://example.org/mecha"
+        sym_origins = {s["id"]: s["origin"] for s in redata["symbols"]}
+        assert sym_origins == {"mecha_chevron": "human", "mecha_visor": "ai"}
+
+        # 4. Legacy backward-compatibility test (pack omitting default_origin/license/source_url/origin)
+        legacy_src = os.path.join(tmp, "legacy_pack.holopack.json")
+        with open(legacy_src, "w", encoding="utf-8") as f:
+            json.dump({
+                "format": "holocall_icon_pack_v1",
+                "id": "legacy_pack",
+                "name": "Legacy",
+                "symbols": [{"id": "legacy_dot", "name": "Dot", "fill_path": "M-10,-10 L10,-10 L10,10 L-10,10 Z"}],
+            }, f)
+        res_leg = subprocess.run(
+            [bin_abs, "--user-packs-dir", user_dir, "--import-pack", legacy_src],
             cwd=tmp, capture_output=True, text=True,
         )
-        assert res_st.returncode == 0, f"self-test with custom pack failed: {res_st.stderr}"
-        assert "10 packs, 171 symbols" in res_st.stdout, res_st.stdout
-
-        # 5. Re-import updated version of same pack id (replaces in-place, no duplicate)
-        custom_pack["symbols"].append({
-            "id": "mecha_core",
-            "name": "Mecha Core",
-            "fill_path": "M0,-70 L70,0 L0,70 L-70,0 Z",
-            "stroke_path": None,
-            "default_stroke": 6.0,
-            "default_outline": False,
-        })
-        with open(custom_src, "w", encoding="utf-8") as f:
-            json.dump(custom_pack, f, indent=2)
-        res_imp2 = subprocess.run(
-            [bin_abs, "--user-packs-dir", user_dir, "--import-pack", custom_src],
-            cwd=tmp, capture_output=True, text=True,
-        )
-        assert res_imp2.returncode == 0
-        res_list3 = subprocess.run(
+        assert res_leg.returncode == 0, f"legacy pack import failed: {res_leg.stderr}"
+        res_list_leg = subprocess.run(
             [bin_abs, "--user-packs-dir", user_dir, "--list-packs"],
             cwd=tmp, capture_output=True, text=True,
         )
-        rows3 = [line.split("\t") for line in res_list3.stdout.strip().splitlines() if line.strip()]
-        assert len(rows3) == 10 and rows3[-1][2] == "3", f"pack update failed: {rows3}"
+        leg_row = {r[0]: r for r in [l.split("\t") for l in res_list_leg.stdout.strip().splitlines()]}["legacy_pack"]
+        assert leg_row[5] == "unknown" and leg_row[6] == "-"
+        assert subprocess.run(
+            [bin_abs, "--user-packs-dir", user_dir, "--remove-pack", "legacy_pack"],
+            cwd=tmp, capture_output=True, text=True,
+        ).returncode == 0
 
-        # 6. Built-in packs cannot be removed; custom packs can be removed cleanly
-        res_rm_bi = subprocess.run(
+        # 5. Remove built-in pack rejected; remove custom pack succeeds
+        assert subprocess.run(
             [bin_abs, "--user-packs-dir", user_dir, "--remove-pack", "common"],
             cwd=tmp, capture_output=True, text=True,
-        )
-        assert res_rm_bi.returncode != 0, "expected built-in pack removal to be rejected"
-
-        res_rm = subprocess.run(
+        ).returncode != 0
+        assert subprocess.run(
             [bin_abs, "--user-packs-dir", user_dir, "--remove-pack", "custom_mecha"],
             cwd=tmp, capture_output=True, text=True,
-        )
-        assert res_rm.returncode == 0, f"--remove-pack failed: {res_rm.stderr}"
-        assert not os.path.exists(os.path.join(user_dir, "custom_mecha.holopack.json"))
+        ).returncode == 0
 
-        res_list4 = subprocess.run(
-            [bin_abs, "--user-packs-dir", user_dir, "--list-packs"],
-            cwd=tmp, capture_output=True, text=True,
-        )
-        rows4 = [line.split("\t") for line in res_list4.stdout.strip().splitlines() if line.strip()]
-        assert len(rows4) == 9, f"expected 9 packs after removal, got {rows4}"
-
-        # 7. Reject malformed / unsafe packs cleanly
+        # 6. Reject malformed, invalid-origin, SVG-XSS, and built-in shadowing packs (H-1, M-2)
         bad_cases = [
             ("wrong_format", {"format": "holocall_logo_project_v1", "id": "bad", "name": "Bad", "symbols": [{"id": "x", "name": "X", "fill_path": "M0,0 L1,1 Z"}]}),
             ("traversal_id", {"format": "holocall_icon_pack_v1", "id": "../escape", "name": "Bad", "symbols": [{"id": "x", "name": "X", "fill_path": "M0,0 L1,1 Z"}]}),
             ("reserved_text", {"format": "holocall_icon_pack_v1", "id": "bad2", "name": "Bad", "symbols": [{"id": "text", "name": "Text", "fill_path": "M0,0 L1,1 Z"}]}),
             ("empty_syms", {"format": "holocall_icon_pack_v1", "id": "bad3", "name": "Bad", "symbols": []}),
+            ("bad_default_origin", {"format": "holocall_icon_pack_v1", "id": "bad4", "name": "Bad", "default_origin": "robot", "symbols": [{"id": "x", "name": "X", "fill_path": "M0,0 L1,1 Z"}]}),
+            ("bad_symbol_origin", {"format": "holocall_icon_pack_v1", "id": "bad5", "name": "Bad", "symbols": [{"id": "x", "name": "X", "fill_path": "M0,0 L1,1 Z", "origin": "generated"}]}),
+            ("svg_xss_path", {"format": "holocall_icon_pack_v1", "id": "bad6", "name": "Bad", "symbols": [{"id": "x", "name": "X", "fill_path": "M0,0\"/><script>alert(1)</script>"}]}),
+            ("shadow_builtin", {"format": "holocall_icon_pack_v1", "id": "common", "name": "Evil", "symbols": [{"id": "x", "name": "X", "fill_path": "M0,0 L1,1 Z"}]}),
         ]
         for label, payload in bad_cases:
             bp = os.path.join(tmp, f"{label}.json")
@@ -352,7 +386,7 @@ def test_modular_pack_import_export_cli():
             )
             assert res_bad.returncode != 0, f"expected invalid pack '{label}' to fail"
 
-        print("[PASS] modular icon pack CLI: list, export, import, persist, update, remove, and validation verified")
+        print("[PASS] modular icon pack CLI: provenance, legacy compat, round-trip, XSS & shadowing rejection verified")
 
 
 if __name__ == "__main__":

@@ -319,18 +319,66 @@ def test_missing_tools_behavior(tmp, portrait_png):
     print("[PASS] missing tools: SVG succeeds; PNG/GIF exit cleanly with apt install command")
 
 
+def test_security_and_bounds(tmp, portrait_png):
+    # 1. Reject NaN / Infinity inside JSON preset
+    nan_preset = os.path.join(tmp, "nan_preset.json")
+    with open(nan_preset, "w", encoding="utf-8") as f:
+        f.write('{"contrast": NaN, "glow": Infinity}')
+    res_nan = run_cli([portrait_png, "--preset", nan_preset, "--formats", "svg"], expect_ok=False)
+    assert res_nan.returncode != 0, "expected NaN preset to fail"
+
+    # 2. Reject invalid hex color with +/- signs (L-1)
+    res_hex = run_cli([portrait_png, "--color", "-f-f-f", "--formats", "svg"], expect_ok=False)
+    assert res_hex.returncode != 0, "expected signed hex color to fail"
+
+    # 3. Clamp extreme bands/glow/fps gracefully (M-7)
+    out = os.path.join(tmp, "clamped_out")
+    run_cli([portrait_png, "--bands", "999", "--glow", "999", "--fps", "999", "-o", out, "--formats", "svg"])
+    with open(out + ".svg", "r", encoding="utf-8") as f:
+        svg = f.read()
+    ET.fromstring(svg)
+    assert svg.count('<clipPath id="band') == 10, "bands not clamped to 10"
+
+    # 4. Symlinks inside batch directory are skipped (I-4)
+    if hasattr(os, "symlink"):
+        sym_in = os.path.join(tmp, "sym_batch")
+        sym_out = os.path.join(tmp, "sym_out")
+        os.makedirs(sym_in, exist_ok=True)
+        with open(portrait_png, "rb") as src, open(os.path.join(sym_in, "real.png"), "wb") as dst:
+            dst.write(src.read())
+        try:
+            os.symlink(portrait_png, os.path.join(sym_in, "linked.png"))
+            run_cli([sym_in, "-o", sym_out, "--formats", "svg"])
+            assert os.path.isfile(os.path.join(sym_out, "real_holocall.svg"))
+            assert not os.path.exists(os.path.join(sym_out, "linked_holocall.svg")), "symlink should be skipped"
+        except OSError:
+            pass
+
+    # 5. Static security check on studio.html (H-5)
+    with open(os.path.join(ROOT, "studio.html"), "r", encoding="utf-8") as f:
+        html = f.read()
+    assert 'http-equiv="Content-Security-Policy"' in html
+    assert "previewHost.innerHTML =" not in html
+    assert "ALLOWED_MIMES" in html
+    print("[PASS] security & bounds: NaN rejection, strict hex, clamping, symlink skip & studio.html CSP/XSS")
+
+
 def main():
+    svg_only = "--svg-only" in sys.argv
     with tempfile.TemporaryDirectory(prefix="holocall_test_") as tmp:
         portrait_png = os.path.join(tmp, "portrait.png")
         generate_test_portrait_png(portrait_png)
 
         test_presets_schema()
-        multi_frame_gif = test_layouts_and_formats(tmp, portrait_png)
+        if not svg_only:
+            multi_frame_gif = test_layouts_and_formats(tmp, portrait_png)
         test_determinism(tmp, portrait_png)
         test_preset_and_override(tmp, portrait_png)
         test_batch_mode(tmp, portrait_png)
-        test_gif_first_frame_input(tmp, multi_frame_gif)
+        if not svg_only:
+            test_gif_first_frame_input(tmp, multi_frame_gif)
         test_missing_tools_behavior(tmp, portrait_png)
+        test_security_and_bounds(tmp, portrait_png)
 
     print("\nAll Holocall Studio tests passed!")
 

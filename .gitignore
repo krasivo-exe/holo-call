@@ -1,6 +1,7 @@
 # Compiled binaries & build outputs
 holo_studio
 holo_studio.exe
+build/
 dist/
 *.o
 

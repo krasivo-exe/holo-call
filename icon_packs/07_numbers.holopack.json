@@ -6,6 +6,9 @@
   "author": "Holocall Studio",
   "version": "1.0",
   "order": 70,
+  "default_origin": "ai",
+  "license": "",
+  "source_url": "",
   "symbols": [
     {
       "id": "num_0",
@@ -13,7 +16,8 @@
       "fill_path": "M-36,-86 L36,-86 L58,-64 L58,64 L36,86 L-36,86 L-58,64 L-58,-64 Z M-28,-58 L28,-58 L28,58 L-28,58 Z",
       "stroke_path": "M-26,34 L26,-34",
       "default_stroke": 9.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     },
     {
       "id": "num_1",
@@ -21,7 +25,8 @@
       "fill_path": "M-12,-86 L24,-86 L24,58 L54,58 L54,86 L-50,86 L-50,58 L-10,58 L-10,-46 L-44,-26 L-52,-52 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     },
     {
       "id": "num_2",
@@ -29,7 +34,8 @@
       "fill_path": "M-56,-56 L-32,-86 L36,-86 L58,-62 L58,-22 L38,4 L-18,56 L58,56 L58,86 L-58,86 L-58,54 L22,-18 L22,-56 L-24,-56 L-34,-40 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     },
     {
       "id": "num_3",
@@ -37,7 +43,8 @@
       "fill_path": "M-54,-86 L36,-86 L58,-64 L58,-22 L36,-2 L58,18 L58,64 L36,86 L-54,86 L-54,58 L24,58 L24,14 L-26,14 L-26,-14 L24,-14 L24,-58 L-54,-58 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     },
     {
       "id": "num_4",
@@ -45,7 +52,8 @@
       "fill_path": "M12,-86 L46,-86 L46,16 L66,16 L66,44 L46,44 L46,86 L14,86 L14,44 L-64,44 L-64,16 Z M14,-40 L-28,16 L14,16 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     },
     {
       "id": "num_5",
@@ -53,7 +61,8 @@
       "fill_path": "M-54,-86 L56,-86 L56,-58 L-24,-58 L-24,-16 L36,-16 L58,6 L58,64 L36,86 L-54,86 L-54,58 L24,58 L24,12 L-54,12 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     },
     {
       "id": "num_6",
@@ -61,7 +70,8 @@
       "fill_path": "M-36,-86 L52,-86 L52,-58 L-24,-58 L-24,-16 L36,-16 L58,6 L58,64 L36,86 L-36,86 L-58,64 L-58,-64 Z M-24,12 L24,12 L24,58 L-24,58 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     },
     {
       "id": "num_7",
@@ -69,7 +79,8 @@
       "fill_path": "M-58,-86 L60,-86 L60,-56 L4,86 L-32,86 L24,-56 L-58,-56 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     },
     {
       "id": "num_8",
@@ -77,7 +88,8 @@
       "fill_path": "M-36,-86 L36,-86 L58,-64 L58,-18 L40,0 L58,18 L58,64 L36,86 L-36,86 L-58,64 L-58,18 L-40,0 L-58,-18 L-58,-64 Z M-24,-58 L24,-58 L24,-14 L-24,-14 Z M-24,14 L24,14 L24,58 L-24,58 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     },
     {
       "id": "num_9",
@@ -85,7 +97,8 @@
       "fill_path": "M-36,-86 L36,-86 L58,-64 L58,64 L36,86 L-52,86 L-52,58 L24,58 L24,16 L-36,16 L-58,-6 L-58,-64 Z M-24,-58 L24,-58 L24,-12 L-24,-12 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     },
     {
       "id": "num_roman_1",
@@ -93,7 +106,8 @@
       "fill_path": "M-42,-86 L42,-86 L42,-62 L18,-62 L18,62 L42,62 L42,86 L-42,86 L-42,62 L-18,62 L-18,-62 L-42,-62 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     },
     {
       "id": "num_roman_2",
@@ -101,7 +115,8 @@
       "fill_path": "M-62,-86 L62,-86 L62,-62 L40,-62 L40,62 L62,62 L62,86 L-62,86 L-62,62 L-40,62 L-40,-62 L-62,-62 Z M-12,-62 L12,-62 L12,62 L-12,62 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     },
     {
       "id": "num_roman_3",
@@ -109,7 +124,8 @@
       "fill_path": "M-78,-86 L78,-86 L78,-62 L60,-62 L60,62 L78,62 L78,86 L-78,86 L-78,62 L-60,62 L-60,-62 L-78,-62 Z M-36,-62 L-14,-62 L-14,62 L-36,62 Z M14,-62 L36,-62 L36,62 L14,62 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     },
     {
       "id": "num_roman_4",
@@ -117,7 +133,8 @@
       "fill_path": "M-84,-86 L-40,-86 L-40,-64 L-50,-64 L-50,64 L-40,64 L-40,86 L-84,86 L-84,64 L-74,64 L-74,-64 L-84,-64 Z M-32,-86 L2,-86 L28,28 L54,-86 L86,-86 L44,86 L12,86 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     },
     {
       "id": "num_roman_5",
@@ -125,7 +142,8 @@
       "fill_path": "M-72,-86 L-34,-86 L0,36 L34,-86 L72,-86 L20,86 L-20,86 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     },
     {
       "id": "num_roman_10",
@@ -133,7 +151,8 @@
       "fill_path": "M-68,-86 L-30,-86 L0,-28 L30,-86 L68,-86 L22,0 L68,86 L30,86 L0,28 L-30,86 L-68,86 L-22,0 Z",
       "stroke_path": null,
       "default_stroke": 6.0,
-      "default_outline": false
+      "default_outline": false,
+      "origin": "ai"
     }
   ]
 }

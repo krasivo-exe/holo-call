@@ -22,12 +22,17 @@ import json
 import math
 import mimetypes
 import os
+import platform
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from html import escape
 from types import SimpleNamespace
+
+MAX_INPUT_BYTES = 50 * 1024 * 1024
+HEX_COLOR_RE = re.compile(r"^#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 
 
 # ============================================================================
@@ -145,8 +150,8 @@ def make_plan(o, box):
     rng = Mulberry32(o.seed)
     bx, by, bw, bh = box
     bands = []
-    num_bands = max(0, int(o.bands))
-    glitch_max = max(0, int(o.glitch))
+    num_bands = max(0, min(10, int(o.bands)))
+    glitch_max = max(0, min(200, int(o.glitch)))
     for _ in range(num_bands):
         h = rng.randint(int(bh * 0.03), int(bh * 0.12))
         y = rng.randint(by, by + bh - h)
@@ -173,14 +178,21 @@ def discrete(vals, dur, t):
 # Color & SVG filter helpers
 # ============================================================================
 
+def normalize_hex(h):
+    """Strictly validate and normalize #RGB or #RRGGBB to lowercase #rrggbb."""
+    raw = str(h).strip()
+    if not HEX_COLOR_RE.fullmatch(raw):
+        raise ValueError(f"invalid hex color: {raw!r}")
+    body = raw.lstrip("#").lower()
+    if len(body) == 3:
+        body = "".join(c * 2 for c in body)
+    return f"#{body}"
+
+
 def hex_rgb(h):
     """Parse #RGB or #RRGGBB into a normalized (r, g, b) tuple in [0, 1]."""
-    h = str(h).strip().lstrip("#")
-    if len(h) == 3:
-        h = "".join(c * 2 for c in h)
-    if len(h) != 6:
-        raise ValueError(f"invalid hex color: #{h}")
-    return tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+    body = normalize_hex(h)[1:]
+    return tuple(int(body[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
 
 
 def rgb_css(rgb):
@@ -231,10 +243,11 @@ def build_svg(o, img_href, mime=None, t=None, noise_seed=None, show_scan=True):
     plan = make_plan(o, L["box"])
     holo = hex_rgb(o.color)
     holo_css = rgb_css(holo)
-    accent = o.accent
+    accent = escape(normalize_hex(o.accent), quote=True)
+    safe_href = escape(str(img_href), quote=True)
     animated = t is None
     fit = "slice" if o.fit == "cover" else "meet"
-    ca = float(o.chroma)
+    ca = max(0.0, min(20.0, float(o.chroma)))
     nseed = noise_seed if noise_seed is not None else int(o.seed)
     signal = max(0, min(100, int(o.signal)))
 
@@ -248,7 +261,7 @@ def build_svg(o, img_href, mime=None, t=None, noise_seed=None, show_scan=True):
     p.append("<defs>")
     p.append(
         f'<image id="src" x="{ix}" y="{iy}" width="{iw}" height="{ih}" '
-        f'preserveAspectRatio="xMidYMid {fit}" href="{img_href}" xlink:href="{img_href}"/>'
+        f'preserveAspectRatio="xMidYMid {fit}" href="{safe_href}" xlink:href="{safe_href}"/>'
     )
     p.append(tint_filter(
         "tMain", holo, o.contrast, o.glow,
@@ -462,11 +475,18 @@ def extract_gif_first_frame(data):
 
 
 def load_image_data_uri(path):
-    """Read an image file and encode it as a base64 data URI."""
+    """Read an image file (bounded to 50 MB) and encode it as a base64 data URI."""
+    st = os.stat(path)
+    if st.st_size > MAX_INPUT_BYTES:
+        sys.exit(f"error: input image '{path}' exceeds maximum size ({MAX_INPUT_BYTES // (1024 * 1024)} MB)")
     ext = os.path.splitext(path)[1].lower()
     mime = SUPPORTED_EXTS.get(ext) or mimetypes.guess_type(path)[0] or "image/png"
+    if mime not in SUPPORTED_EXTS.values():
+        mime = "image/png"
     with open(path, "rb") as f:
-        raw = f.read()
+        raw = f.read(MAX_INPUT_BYTES + 1)
+    if len(raw) > MAX_INPUT_BYTES:
+        sys.exit(f"error: input image '{path}' exceeds maximum size ({MAX_INPUT_BYTES // (1024 * 1024)} MB)")
     if mime == "image/gif":
         raw = extract_gif_first_frame(raw)
     b64 = base64.b64encode(raw).decode("ascii")
@@ -477,18 +497,27 @@ def check_dependencies(formats):
     """Verify external tools required for the requested output formats."""
     missing_tools = []
     apt_pkgs = []
+    brew_pkgs = []
     if ("png" in formats or "gif" in formats) and not shutil.which("rsvg-convert"):
         missing_tools.append("rsvg-convert")
         apt_pkgs.append("librsvg2-bin")
+        brew_pkgs.append("librsvg")
     if "gif" in formats and not shutil.which("ffmpeg"):
         missing_tools.append("ffmpeg")
         apt_pkgs.append("ffmpeg")
+        brew_pkgs.append("ffmpeg")
     if missing_tools:
         need_fmt = ", ".join(sorted(f for f in formats if f != "svg"))
+        sys_name = platform.system()
+        if sys_name == "Darwin":
+            hint = f"Install on macOS with:\n  brew install {' '.join(brew_pkgs)}\n"
+        elif sys_name == "Windows":
+            hint = "Install on Windows via MSYS2/winget (librsvg + ffmpeg) and add them to PATH.\n"
+        else:
+            hint = f"Install on Linux Mint / Debian / Ubuntu with:\n  sudo apt install {' '.join(apt_pkgs)}\n"
         print(
             f"error: missing required tool(s) for {need_fmt} output: {', '.join(missing_tools)}\n"
-            f"Install on Linux Mint / Debian / Ubuntu with:\n"
-            f"  sudo apt install {' '.join(apt_pkgs)}\n"
+            f"{hint}"
             f"(SVG output works without these tools: --formats svg)",
             file=sys.stderr,
         )
@@ -499,7 +528,7 @@ def rsvg(svg_text, out_png, width, tmpdir):
     path = os.path.join(tmpdir, "frame.svg")
     with open(path, "w", encoding="utf-8") as f:
         f.write(svg_text)
-    subprocess.run(["rsvg-convert", "-w", str(width), path, "-o", out_png], check=True)
+    subprocess.run(["rsvg-convert", "-w", str(width), path, "-o", out_png], check=True, timeout=60)
 
 
 def render_one(img_path, out_base, o, formats):
@@ -536,6 +565,7 @@ def render_one(img_path, out_base, o, formats):
                     "split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];"
                     "[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle"
                 )
+                abs_gif = os.path.abspath(gif_path)
                 subprocess.run(
                     [
                         "ffmpeg", "-y", "-loglevel", "error",
@@ -543,9 +573,11 @@ def render_one(img_path, out_base, o, formats):
                         "-i", os.path.join(tmp, "f%03d.png"),
                         "-vf", vf,
                         "-loop", "0",
-                        gif_path,
+                        "-f", "gif",
+                        f"file:{abs_gif}",
                     ],
                     check=True,
+                    timeout=180,
                 )
                 print("wrote", gif_path)
 
@@ -554,13 +586,17 @@ def render_one(img_path, out_base, o, formats):
 # CLI parsing & presets
 # ============================================================================
 
+def _reject_json_constant(token):
+    raise ValueError(f"non-standard JSON numeric constant not allowed: {token}")
+
+
 def load_preset(path):
     """Load and validate a JSON preset file."""
     if not os.path.isfile(path):
         sys.exit(f"error: preset file not found: {path}")
     try:
         with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
+            data = json.load(f, parse_constant=_reject_json_constant)
     except Exception as exc:
         sys.exit(f"error: failed to parse preset JSON '{path}': {exc}")
     if not isinstance(data, dict):
@@ -639,12 +675,27 @@ def resolve_options(args):
     if cfg["fit"] not in ("cover", "contain"):
         sys.exit(f"error: invalid fit '{cfg['fit']}' (choose 'cover' or 'contain')")
     try:
-        hex_rgb(cfg["color"])
-        hex_rgb(cfg["accent"])
+        cfg["color"] = normalize_hex(cfg["color"])
+        cfg["accent"] = normalize_hex(cfg["accent"])
     except ValueError as exc:
         sys.exit(f"error: {exc}")
+    for fk in ("contrast", "glow", "chroma", "noise"):
+        if not math.isfinite(float(cfg[fk])):
+            sys.exit(f"error: '{fk}' must be a finite number")
     if cfg["size"] <= 0 or cfg["gif_size"] <= 0 or cfg["fps"] <= 0:
         sys.exit("error: size, gif_size, and fps must be positive integers")
+
+    # Enforce canonical bounds matching holo_studio & studio.html (Security M-7)
+    cfg["signal"]   = max(0, min(100, int(cfg["signal"])))
+    cfg["contrast"] = max(0.5, min(2.5, float(cfg["contrast"])))
+    cfg["glow"]     = max(0.0, min(12.0, float(cfg["glow"])))
+    cfg["chroma"]   = max(0.0, min(20.0, float(cfg["chroma"])))
+    cfg["glitch"]   = max(0, min(200, int(cfg["glitch"])))
+    cfg["bands"]    = max(0, min(10, int(cfg["bands"])))
+    cfg["noise"]    = max(0.0, min(1.0, float(cfg["noise"])))
+    cfg["size"]     = max(64, min(4096, int(cfg["size"])))
+    cfg["gif_size"] = max(64, min(1024, int(cfg["gif_size"])))
+    cfg["fps"]      = max(1, min(30, int(cfg["fps"])))
 
     return SimpleNamespace(**cfg)
 
@@ -665,11 +716,12 @@ def main(argv=None):
     check_dependencies(formats)
 
     if os.path.isdir(args.image):
-        # Batch mode: collect all supported images before writing any outputs
+        # Batch mode: collect regular (non-symlink) supported images before writing outputs
         entries = sorted(
             os.path.join(args.image, name)
             for name in os.listdir(args.image)
-            if os.path.isfile(os.path.join(args.image, name))
+            if not os.path.islink(os.path.join(args.image, name))
+            and os.path.isfile(os.path.join(args.image, name))
             and os.path.splitext(name)[1].lower() in SUPPORTED_EXTS
         )
         if not entries:
