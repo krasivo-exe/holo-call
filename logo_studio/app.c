@@ -91,6 +91,8 @@ typedef struct {
     Layer clipboard;
     int has_clipboard;
     char current_path[1024];
+    int dirty;
+    int saved_cursor;
 
     /* View & guide flags */
     int show_grid;
@@ -122,6 +124,7 @@ static void refresh_layer_list(App *app);
 static void sync_layer_inspector(App *app);
 static void sync_holo_inspector(App *app);
 static void mark_project_changed(App *app, int push_history);
+static void update_window_title(App *app);
 static void set_status(App *app, const char *fmt, ...);
 static char *run_file_dialog(App *app, const char *title, GtkFileChooserAction action,
                              const char *default_name, const char *filter_name, const char *pattern);
@@ -160,7 +163,15 @@ static Layer *get_selected_layer(App *app) {
 
 static void mark_project_changed(App *app, int push_history) {
     if (push_history) {
+        if (app->history.cursor < app->history.count - 1 && app->saved_cursor > app->history.cursor) {
+            app->saved_cursor = -1;
+        }
+        if (app->history.count >= MAX_HISTORY && app->saved_cursor >= 0) {
+            app->saved_cursor--;
+        }
         history_push(&app->history, &app->proj);
+        app->dirty = 1;
+        if (app->window) update_window_title(app);
     }
     holo_renderer_invalidate(&app->renderer);
     gtk_widget_set_sensitive(app->btn_undo, history_can_undo(&app->history));
@@ -173,9 +184,38 @@ static void update_window_title(App *app) {
     char title[256];
     char *base = app->current_path[0] ? g_path_get_basename(app->current_path) : NULL;
     const char *name = base ? base : app->proj.title;
-    snprintf(title, sizeof(title), "Holocall Emblem Studio — %.200s", name);
+    snprintf(title, sizeof(title), "Holocall Emblem Studio — %s%.200s",
+             app->dirty ? "*" : "", name);
     gtk_window_set_title(GTK_WINDOW(app->window), title);
     g_free(base);
+}
+
+static void snapshot_current_before_replace(App *app) {
+    if (app->history.count <= 0 ||
+        memcmp(&app->history.states[app->history.cursor], &app->proj, sizeof(LogoProject)) != 0) {
+        if (app->history.count >= MAX_HISTORY && app->saved_cursor >= 0) {
+            app->saved_cursor--;
+        }
+        history_push(&app->history, &app->proj);
+    }
+}
+
+static void action_undo(App *app) {
+    if (history_undo(&app->history, &app->proj)) {
+        app->dirty = (app->saved_cursor < 0 || app->history.cursor != app->saved_cursor) ? 1 : 0;
+        sync_all_ui(app);
+        mark_project_changed(app, 0);
+        update_window_title(app);
+    }
+}
+
+static void action_redo(App *app) {
+    if (history_redo(&app->history, &app->proj)) {
+        app->dirty = (app->saved_cursor < 0 || app->history.cursor != app->saved_cursor) ? 1 : 0;
+        sync_all_ui(app);
+        mark_project_changed(app, 0);
+        update_window_title(app);
+    }
 }
 
 /* ============================================================================
@@ -1107,6 +1147,9 @@ static void on_holo_prop_changed(GtkWidget *w, gpointer userdata) {
     else if (w == app->sp_gif_size) c->gif_size = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(w));
     else if (w == app->sp_gif_fps)  c->fps      = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(w));
 
+    app->dirty = 1;
+    app->saved_cursor = -1;
+    update_window_title(app);
     mark_project_changed(app, 0);
 }
 
@@ -1166,7 +1209,7 @@ static void on_gif_progress(double frac, void *userdata) {
     while (gtk_events_pending()) gtk_main_iteration();
 }
 
-static void action_save_project(App *app, int force_dialog) {
+static int action_save_project(App *app, int force_dialog) {
     char *path = NULL;
     if (!force_dialog && app->current_path[0]) {
         path = g_strdup(app->current_path);
@@ -1174,29 +1217,71 @@ static void action_save_project(App *app, int force_dialog) {
         path = run_file_dialog(app, "Save Raw Logo Project", GTK_FILE_CHOOSER_ACTION_SAVE,
                                "emblem.holologo.json", "Holocall Logo Project (*.holologo.json)", "*.json");
     }
-    if (!path) return;
+    if (!path) return 0;
     char err[256];
-    if (project_save_json(&app->proj, path, err, sizeof(err))) {
+    int ok = project_save_json(&app->proj, path, err, sizeof(err));
+    if (ok) {
         snprintf(app->current_path, sizeof(app->current_path), "%s", path);
+        snapshot_current_before_replace(app);
+        app->dirty = 0;
+        app->saved_cursor = app->history.cursor;
         update_window_title(app);
         set_status(app, "Saved project: %s", path);
     } else {
         set_status(app, "Save error: %s", err);
     }
     g_free(path);
+    return ok;
+}
+
+static int confirm_discard_or_save(App *app, const char *action_verb, int undoable) {
+    if (!app->dirty) return 1;
+
+    GtkWidget *dlg = gtk_message_dialog_new(
+        GTK_WINDOW(app->window),
+        GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+        GTK_MESSAGE_WARNING, GTK_BUTTONS_NONE,
+        "Save changes before %s?", action_verb);
+    gtk_message_dialog_format_secondary_text(
+        GTK_MESSAGE_DIALOG(dlg),
+        "%s",
+        undoable
+            ? "You have unsaved changes. You can save them first, discard them (Ctrl+Z can still undo back to this emblem), or cancel."
+            : "Your unsaved changes will be lost if you don't save them.");
+    gtk_dialog_add_buttons(
+        GTK_DIALOG(dlg),
+        "_Cancel",  GTK_RESPONSE_CANCEL,
+        "_Discard", GTK_RESPONSE_NO,
+        "_Save…",   GTK_RESPONSE_YES,
+        NULL);
+    gtk_dialog_set_default_response(GTK_DIALOG(dlg), GTK_RESPONSE_YES);
+
+    int resp = gtk_dialog_run(GTK_DIALOG(dlg));
+    gtk_widget_destroy(dlg);
+
+    if (resp == GTK_RESPONSE_YES) {
+        return action_save_project(app, 0);
+    }
+    return resp == GTK_RESPONSE_NO;
 }
 
 static void action_open_project(App *app) {
+    if (!confirm_discard_or_save(app, "opening another project", 1)) return;
     char *path = run_file_dialog(app, "Open Raw Logo Project", GTK_FILE_CHOOSER_ACTION_OPEN,
                                  NULL, "Holocall Logo Project (*.json)", "*.json");
     if (!path) return;
+    LogoProject loaded;
     char err[256];
-    if (project_load_json(&app->proj, path, err, sizeof(err))) {
+    if (project_load_json(&loaded, path, err, sizeof(err))) {
+        snapshot_current_before_replace(app);
+        app->proj = loaded;
         snprintf(app->current_path, sizeof(app->current_path), "%s", path);
-        history_init(&app->history, &app->proj);
+        mark_project_changed(app, 1);
+        app->dirty = 0;
+        app->saved_cursor = app->history.cursor;
         sync_all_ui(app);
-        mark_project_changed(app, 0);
-        set_status(app, "Opened project: %s (%d layers)", path, app->proj.layer_count);
+        update_window_title(app);
+        set_status(app, "Opened project: %s (%d layers — Ctrl+Z to restore previous)", path, app->proj.layer_count);
     } else {
         set_status(app, "Open error: %s", err);
     }
@@ -1563,13 +1648,13 @@ static gboolean on_window_key_press(GtkWidget *win, GdkEventKey *ev, gpointer us
         switch (ev->keyval) {
             case GDK_KEY_z: case GDK_KEY_Z:
                 if (shift) {
-                    if (history_redo(&app->history, &app->proj)) { sync_all_ui(app); mark_project_changed(app, 0); }
+                    action_redo(app);
                 } else {
-                    if (history_undo(&app->history, &app->proj)) { sync_all_ui(app); mark_project_changed(app, 0); }
+                    action_undo(app);
                 }
                 return TRUE;
             case GDK_KEY_y: case GDK_KEY_Y:
-                if (history_redo(&app->history, &app->proj)) { sync_all_ui(app); mark_project_changed(app, 0); }
+                action_redo(app);
                 return TRUE;
             case GDK_KEY_s: case GDK_KEY_S:
                 action_save_project(app, shift);
@@ -1665,22 +1750,30 @@ static gboolean on_window_key_press(GtkWidget *win, GdkEventKey *ev, gpointer us
 
 static void on_btn_new(GtkButton *b, gpointer u) {
     (void)b; App *app = (App *)u;
+    if (!confirm_discard_or_save(app, "starting a new project", 1)) return;
+    snapshot_current_before_replace(app);
     logo_project_init_empty(&app->proj);
     app->current_path[0] = '\0';
-    history_init(&app->history, &app->proj);
+    mark_project_changed(app, 1);
+    app->dirty = 0;
+    app->saved_cursor = app->history.cursor;
     sync_all_ui(app);
-    mark_project_changed(app, 0);
-    set_status(app, "New empty project");
+    update_window_title(app);
+    set_status(app, "New empty project (press Ctrl+Z to restore previous)");
 }
 
 static void on_btn_starter(GtkButton *b, gpointer u) {
     (void)b; App *app = (App *)u;
+    if (!confirm_discard_or_save(app, "loading the starter emblem", 1)) return;
+    snapshot_current_before_replace(app);
     logo_project_init_starter(&app->proj);
     app->current_path[0] = '\0';
-    history_init(&app->history, &app->proj);
+    mark_project_changed(app, 1);
+    app->dirty = 0;
+    app->saved_cursor = app->history.cursor;
     sync_all_ui(app);
-    mark_project_changed(app, 0);
-    set_status(app, "Loaded Cyber Horizon starter emblem");
+    update_window_title(app);
+    set_status(app, "Loaded Cyber Horizon starter emblem (press Ctrl+Z to restore previous)");
 }
 
 static void on_btn_open(GtkButton *b, gpointer u)    { (void)b; action_open_project((App *)u); }
@@ -1688,13 +1781,16 @@ static void on_btn_save(GtkButton *b, gpointer u)    { (void)b; action_save_proj
 static void on_btn_save_as(GtkButton *b, gpointer u) { (void)b; action_save_project((App *)u, 1); }
 
 static void on_btn_undo(GtkButton *b, gpointer u) {
-    (void)b; App *app = (App *)u;
-    if (history_undo(&app->history, &app->proj)) { sync_all_ui(app); mark_project_changed(app, 0); }
+    (void)b; action_undo((App *)u);
 }
 
 static void on_btn_redo(GtkButton *b, gpointer u) {
-    (void)b; App *app = (App *)u;
-    if (history_redo(&app->history, &app->proj)) { sync_all_ui(app); mark_project_changed(app, 0); }
+    (void)b; action_redo((App *)u);
+}
+
+static gboolean on_window_delete_event(GtkWidget *w, GdkEvent *ev, gpointer u) {
+    (void)w; (void)ev;
+    return confirm_discard_or_save((App *)u, "closing Holocall Studio", 0) ? FALSE : TRUE;
 }
 
 static void on_btn_add_text(GtkButton *b, gpointer u) {
@@ -2166,6 +2262,7 @@ static void build_gui(App *app) {
 
     app->window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_default_size(GTK_WINDOW(app->window), 1380, 820);
+    g_signal_connect(app->window, "delete-event", G_CALLBACK(on_window_delete_event), app);
     g_signal_connect(app->window, "destroy", G_CALLBACK(gtk_main_quit), NULL);
     g_signal_connect(app->window, "key-press-event", G_CALLBACK(on_window_key_press), app);
 
@@ -2677,6 +2774,8 @@ int main(int argc, char **argv) {
         logo_project_init_starter(&app->proj);
     }
     history_init(&app->history, &app->proj);
+    app->dirty = 0;
+    app->saved_cursor = app->history.cursor;
 
     build_gui(app);
     sync_all_ui(app);
