@@ -23,7 +23,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup MSYS2 (UCRT64 + GTK3)
         uses: msys2/setup-msys2@v2
@@ -47,7 +47,7 @@ jobs:
             python3 tests/test_logo_studio.py
 
       - name: Upload Windows portable build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: holo_studio-windows-x64
           path: dist/holo_studio-windows-x64.zip
