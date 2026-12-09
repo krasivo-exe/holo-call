@@ -1,0 +1,20 @@
+{
+  "layout": "call",
+  "name": "ALT CUNNINGHAM",
+  "header": "DAEMON LINK",
+  "footer": "BREACH // BLACKWALL",
+  "signal": 42,
+  "color": "#3dff9a",
+  "accent": "#ff5c5c",
+  "fit": "cover",
+  "contrast": 1.4,
+  "glow": 4,
+  "chroma": 6,
+  "glitch": 34,
+  "bands": 5,
+  "noise": 0.5,
+  "seed": 1337,
+  "size": 1024,
+  "gif_size": 400,
+  "fps": 12
+}

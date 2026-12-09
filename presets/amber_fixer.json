@@ -1,0 +1,20 @@
+{
+  "layout": "call",
+  "name": "WAKAKO OKADA",
+  "header": "ENCRYPTED LINE",
+  "footer": "FIXER // WESTBROOK",
+  "signal": 74,
+  "color": "#ffd75e",
+  "accent": "#5ef6ff",
+  "fit": "cover",
+  "contrast": 1.25,
+  "glow": 2.5,
+  "chroma": 4,
+  "glitch": 16,
+  "bands": 2,
+  "noise": 0.28,
+  "seed": 42,
+  "size": 1024,
+  "gif_size": 400,
+  "fps": 12
+}

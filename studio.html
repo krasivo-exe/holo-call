@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holocall Studio</title>
+<style>
+  :root {
+    --bg: #05080c;
+    --panel: #0a1118;
+    --panel-2: #0f1924;
+    --border: #1a2d3d;
+    --text: #d7eef5;
+    --muted: #7ea1b0;
+    --cyan: #5ef6ff;
+    --accent: #ff5c5c;
+    --font: 'Rajdhani', 'Orbitron', 'Arial Narrow', sans-serif;
+    --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .ui-app {
+    display: grid;
+    grid-template-columns: 376px 1fr;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ---------- Left control sidebar ---------- */
+  .ui-sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-width: 0;
+  }
+
+  .ui-brand {
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    background: linear-gradient(180deg, #0d1924 0%, var(--panel) 100%);
+  }
+
+  .ui-brand h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+
+  .ui-brand span {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .ui-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px 18px;
+    scrollbar-width: thin;
+    scrollbar-color: #244054 var(--panel);
+  }
+
+  /* Dropzone */
+  .ui-dropzone {
+    border: 1px dashed rgba(94, 246, 255, 0.45);
+    background: rgba(94, 246, 255, 0.04);
+    border-radius: 4px;
+    padding: 11px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    margin-bottom: 10px;
+  }
+
+  .ui-dropzone:hover,
+  .ui-dropzone:focus-visible,
+  .ui-dropzone.ui-dragover {
+    border-color: var(--cyan);
+    background: rgba(94, 246, 255, 0.11);
+    outline: none;
+  }
+
+  .ui-dropzone strong {
+    display: block;
+    color: var(--cyan);
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .ui-dropzone small {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Action buttons row */
+  .ui-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  button, .ui-btn {
+    appearance: none;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 6px 8px;
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s, color 0.12s;
+  }
+
+  button:hover:not(:disabled) {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    background: #122331;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 1px;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Control sections */
+  fieldset.ui-group {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px 10px 10px;
+    margin: 0 0 10px 0;
+    background: rgba(15, 25, 36, 0.45);
+  }
+
+  fieldset.ui-group legend {
+    padding: 0 6px;
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+  }
+
+  .ui-row {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    align-items: center;
+    gap: 8px;
+    margin-top: 7px;
+  }
+
+  .ui-row:first-of-type {
+    margin-top: 2px;
+  }
+
+  .ui-row label {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+
+  .ui-row input[type="text"],
+  .ui-row input[type="number"],
+  .ui-row select {
+    width: 100%;
+    background: #071018;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 4px 7px;
+    font-family: var(--font);
+    font-size: 13px;
+  }
+
+  .ui-range-wrap {
+    display: grid;
+    grid-template-columns: 1fr 48px;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ui-range-wrap input[type="range"] {
+    width: 100%;
+    accent-color: var(--cyan);
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .ui-val {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--cyan);
+    text-align: right;
+  }
+
+  .ui-color-wrap {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ui-color-wrap input[type="color"] {
+    width: 36px;
+    height: 26px;
+    padding: 1px;
+    background: #071018;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    cursor: pointer;
+  }
+
+  .ui-color-wrap input[type="text"] {
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  .ui-dimmed {
+    opacity: 0.45;
+  }
+
+  /* ---------- Right preview & export stage ---------- */
+  .ui-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px 14px;
+    height: 100vh;
+    min-width: 0;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(94, 246, 255, 0.06), transparent 60%),
+      var(--bg);
+  }
+
+  .ui-preview-shell {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #ui-preview-host {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    max-height: 100%;
+    border: 1px solid var(--border);
+    box-shadow: 0 0 28px rgba(0, 0, 0, 0.75);
+    background: #05080c;
+  }
+
+  #ui-preview-host svg {
+    display: block;
+    max-width: min(100%, 620px);
+    max-height: calc(100vh - 122px);
+    width: auto;
+    height: auto;
+  }
+
+  .ui-export-panel {
+    width: 100%;
+    max-width: 620px;
+    margin-top: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 12px;
+  }
+
+  .ui-export-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .ui-export-buttons button {
+    padding: 8px 10px;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    border-color: rgba(94, 246, 255, 0.35);
+  }
+
+  .ui-export-buttons button.ui-primary {
+    border-color: var(--accent);
+    color: #fff;
+    background: rgba(255, 92, 92, 0.16);
+  }
+
+  .ui-export-buttons button.ui-primary:hover:not(:disabled) {
+    background: rgba(255, 92, 92, 0.3);
+    color: #fff;
+    border-color: #ff7c7c;
+  }
+
+  .ui-status-row {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 18px;
+  }
+
+  .ui-progress-track {
+    flex: 1;
+    height: 6px;
+    background: #071018;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    display: none;
+  }
+
+  .ui-progress-track.ui-active {
+    display: block;
+  }
+
+  .ui-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--cyan));
+    transition: width 0.08s linear;
+  }
+
+  .ui-status-text {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ui-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+  }
+
+  @media (max-width: 900px) {
+    .ui-app {
+      grid-template-columns: 1fr;
+      height: auto;
+      overflow: auto;
+    }
+    .ui-sidebar {
+      height: auto;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+    }
+    .ui-stage {
+      height: auto;
+    }
+    #ui-preview-host svg {
+      max-height: 70vh;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="ui-app">
+  <aside class="ui-sidebar" aria-label="Holocall controls">
+    <div class="ui-brand">
+      <h1>Holocall Studio</h1>
+      <span>OFFLINE // LOCAL</span>
+    </div>
+
+    <div class="ui-scroll">
+      <div id="ui-dropzone" class="ui-dropzone" role="button" tabindex="0"
+           aria-label="Drop image here or press Enter to choose a file">
+        <strong>Drop Image or Click to Load</strong>
+        <small id="ui-file-info">PNG, JPG, GIF, WEBP, SVG — stays on this machine</small>
+      </div>
+      <input id="ui-file-input" class="ui-sr-only" type="file"
+             accept=".png,.jpg,.jpeg,.gif,.webp,.svg,image/png,image/jpeg,image/gif,image/webp,image/svg+xml">
+      <input id="ui-preset-input" class="ui-sr-only" type="file" accept=".json,application/json">
+
+      <div class="ui-actions">
+        <button type="button" id="ui-btn-rand-seed">Randomize Seed</button>
+        <button type="button" id="ui-btn-reset">Reset Defaults</button>
+        <button type="button" id="ui-btn-save-preset">Save Preset</button>
+        <button type="button" id="ui-btn-load-preset">Load Preset</button>
+      </div>
+
+      <!-- TEXT -->
+      <fieldset class="ui-group">
+        <legend>Text</legend>
+        <div class="ui-row">
+          <label for="opt-layout">Layout</label>
+          <select id="opt-layout" data-opt="layout">
+            <option value="call">call (600x720)</option>
+            <option value="pfp">pfp (600x600)</option>
+          </select>
+        </div>
+        <div class="ui-row ui-call-only">
+          <label for="opt-name">Name</label>
+          <input id="opt-name" data-opt="name" type="text" maxlength="48">
+        </div>
+        <div class="ui-row ui-call-only">
+          <label for="opt-header">Header</label>
+          <input id="opt-header" data-opt="header" type="text" maxlength="48">
+        </div>
+        <div class="ui-row ui-call-only">
+          <label for="opt-footer">Footer</label>
+          <input id="opt-footer" data-opt="footer" type="text" maxlength="48">
+        </div>
+        <div class="ui-row ui-call-only">
+          <label for="opt-signal">Signal</label>
+          <div class="ui-range-wrap">
+            <input id="opt-signal" data-opt="signal" type="range" min="0" max="100" step="1">
+            <span class="ui-val" data-val="signal"></span>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- COLORS -->
+      <fieldset class="ui-group">
+        <legend>Colors</legend>
+        <div class="ui-row">
+          <label for="opt-color">Color</label>
+          <div class="ui-color-wrap">
+            <input id="opt-color-picker" type="color" aria-label="Hologram color picker">
+            <input id="opt-color" data-opt="color" type="text" maxlength="7" spellcheck="false">
+          </div>
+        </div>
+        <div class="ui-row">
+          <label for="opt-accent">Accent</label>
+          <div class="ui-color-wrap">
+            <input id="opt-accent-picker" type="color" aria-label="Accent color picker">
+            <input id="opt-accent" data-opt="accent" type="text" maxlength="7" spellcheck="false">
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- EFFECTS -->
+      <fieldset class="ui-group">
+        <legend>Effects</legend>
+        <div class="ui-row">
+          <label for="opt-fit">Fit</label>
+          <select id="opt-fit" data-opt="fit">
+            <option value="cover">cover</option>
+            <option value="contain">contain</option>
+          </select>
+        </div>
+        <div class="ui-row">
+          <label for="opt-contrast">Contrast</label>
+          <div class="ui-range-wrap">
+            <input id="opt-contrast" data-opt="contrast" type="range" min="0.5" max="2.5" step="0.05">
+            <span class="ui-val" data-val="contrast"></span>
+          </div>
+        </div>
+        <div class="ui-row">
+          <label for="opt-glow">Glow</label>
+          <div class="ui-range-wrap">
+            <input id="opt-glow" data-opt="glow" type="range" min="0" max="12" step="0.5">
+            <span class="ui-val" data-val="glow"></span>
+          </div>
+        </div>
+        <div class="ui-row">
+          <label for="opt-chroma">Chroma</label>
+          <div class="ui-range-wrap">
+            <input id="opt-chroma" data-opt="chroma" type="range" min="0" max="20" step="0.5">
+            <span class="ui-val" data-val="chroma"></span>
+          </div>
+        </div>
+        <div class="ui-row">
+          <label for="opt-glitch">Glitch</label>
+          <div class="ui-range-wrap">
+            <input id="opt-glitch" data-opt="glitch" type="range" min="0" max="80" step="1">
+            <span class="ui-val" data-val="glitch"></span>
+          </div>
+        </div>
+        <div class="ui-row">
+          <label for="opt-bands">Bands</label>
+          <div class="ui-range-wrap">
+            <input id="opt-bands" data-opt="bands" type="range" min="0" max="10" step="1">
+            <span class="ui-val" data-val="bands"></span>
+          </div>
+        </div>
+        <div class="ui-row">
+          <label for="opt-noise">Noise</label>
+          <div class="ui-range-wrap">
+            <input id="opt-noise" data-opt="noise" type="range" min="0" max="1" step="0.01">
+            <span class="ui-val" data-val="noise"></span>
+          </div>
+        </div>
+        <div class="ui-row">
+          <label for="opt-seed">Seed</label>
+          <input id="opt-seed" data-opt="seed" type="number" step="1">
+        </div>
+      </fieldset>
+
+      <!-- OUTPUT -->
+      <fieldset class="ui-group">
+        <legend>Output</legend>
+        <div class="ui-row">
+          <label for="opt-size">PNG Size</label>
+          <div class="ui-range-wrap">
+            <input id="opt-size" data-opt="size" type="range" min="256" max="2048" step="32">
+            <span class="ui-val" data-val="size"></span>
+          </div>
+        </div>
+        <div class="ui-row">
+          <label for="opt-gif_size">GIF Size</label>
+          <div class="ui-range-wrap">
+            <input id="opt-gif_size" data-opt="gif_size" type="range" min="160" max="640" step="16">
+            <span class="ui-val" data-val="gif_size"></span>
+          </div>
+        </div>
+        <div class="ui-row">
+          <label for="opt-fps">GIF FPS</label>
+          <div class="ui-range-wrap">
+            <input id="opt-fps" data-opt="fps" type="range" min="4" max="24" step="1">
+            <span class="ui-val" data-val="fps"></span>
+          </div>
+        </div>
+      </fieldset>
+    </div>
+  </aside>
+
+  <main class="ui-stage">
+    <div class="ui-preview-shell">
+      <div id="ui-preview-host" aria-label="Live holocall preview"></div>
+    </div>
+
+    <div class="ui-export-panel">
+      <div class="ui-export-buttons">
+        <button type="button" id="ui-exp-svg">Export SVG</button>
+        <button type="button" id="ui-exp-png">Export PNG</button>
+        <button type="button" id="ui-exp-gif" class="ui-primary">Export GIF</button>
+      </div>
+      <div class="ui-status-row">
+        <div id="ui-progress-track" class="ui-progress-track" aria-hidden="true">
+          <div id="ui-progress-fill" class="ui-progress-fill"></div>
+        </div>
+        <div id="ui-status-text" class="ui-status-text" role="status" aria-live="polite">
+          Ready (using built-in sample portrait — drop any image to replace)
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ==========================================================================
+  // 1. Shared effect parameters, layouts & deterministic PRNG (matches holocall.py)
+  // ==========================================================================
+  const LOOP = 4.0; // seconds; every animation duration divides this cleanly
+  const DURS = [0.8, 1.0, 2.0, 4.0];
+
+  const LAYOUTS = {
+    call: { W: 600, H: 720, box: [92, 120, 416, 510] },
+    pfp:  { W: 600, H: 600, box: [0, 0, 600, 600] }
+  };
+
+  // Safe inscribed square inside 600px centered circle for pfp + contain
+  const PFP_CIRCLE_BOX = [88, 88, 424, 424];
+  const FONT = "'Rajdhani','Orbitron','Arial Narrow',sans-serif";
+  const STORAGE_KEY = "holocall_studio_settings_v1";
+
+  const DEFAULTS = {
+    layout: "call",
+    name: "UNKNOWN CALLER",
+    header: "INCOMING CALL",
+    footer: "ENCRYPTED // NC-NET",
+    signal: 87,
+    color: "#5ef6ff",
+    accent: "#ff5c5c",
+    fit: "cover",
+    contrast: 1.3,
+    glow: 3,
+    chroma: 5,
+    glitch: 22,
+    bands: 3,
+    noise: 0.35,
+    seed: 7,
+    size: 1024,
+    gif_size: 400,
+    fps: 12
+  };
+
+  const INT_KEYS = new Set(["signal", "glitch", "bands", "seed", "size", "gif_size", "fps"]);
+  const FLOAT_KEYS = new Set(["contrast", "glow", "chroma", "noise"]);
+
+  // Deterministic 32-bit PRNG matching Mulberry32 in holocall.py bit-for-bit
+  class Mulberry32 {
+    constructor(seed) {
+      this.state = (Math.trunc(Number(seed) || 0)) >>> 0;
+    }
+    rand() {
+      this.state = (this.state + 0x6D2B79F5) >>> 0;
+      const a = this.state;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a) >>> 0;
+      const u = Math.imul(t ^ (t >>> 7), 61 | t) >>> 0;
+      t = (((t + u) >>> 0) ^ t) >>> 0;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    randint(lo, hi) {
+      return lo + Math.floor(this.rand() * (hi - lo + 1));
+    }
+    choice(seq) {
+      return seq[Math.floor(this.rand() * seq.length)];
+    }
+    sample(seq, k) {
+      const pool = seq.slice();
+      const n = pool.length;
+      for (let i = 0; i < k; i++) {
+        const j = i + Math.floor(this.rand() * (n - i));
+        const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+      }
+      return pool.slice(0, k);
+    }
+    shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(this.rand() * (i + 1));
+        const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      }
+      return arr;
+    }
+  }
+
+  function makePlan(o, box) {
+    const rng = new Mulberry32(o.seed);
+    const [bx, by, bw, bh] = box;
+    const bands = [];
+    const numBands = Math.max(0, Math.trunc(o.bands));
+    const glitchMax = Math.max(0, Math.trunc(o.glitch));
+
+    for (let b = 0; b < numBands; b++) {
+      const h = rng.randint(Math.floor(bh * 0.03), Math.floor(bh * 0.12));
+      const y = rng.randint(by, by + bh - h);
+      const n = rng.randint(4, 8);
+      const vals = new Array(n).fill(0);
+      const range = [];
+      for (let k = 1; k < n; k++) range.push(k);
+      const picks = rng.sample(range, Math.min(2, n - 1));
+      for (const idx of picks) {
+        const sign = rng.choice([-1, 1]);
+        const mag = glitchMax > 0
+          ? rng.randint(Math.max(3, Math.floor(glitchMax / 3)), Math.max(4, glitchMax))
+          : 0;
+        vals[idx] = sign * mag;
+      }
+      bands.push({ y, h, vals, dur: rng.choice(DURS.slice(0, 3)) });
+    }
+
+    const flicker = [1, 1, 0.9, 1, 1, 0.65, 1, 0.95, 1, 1];
+    rng.shuffle(flicker);
+    return { bands, flicker, flicker_dur: 2.0 };
+  }
+
+  function discrete(vals, dur, t) {
+    const m = ((t % dur) + dur) % dur;
+    return vals[Math.floor((m / dur) * vals.length) % vals.length];
+  }
+
+  // ==========================================================================
+  // 2. Color & SVG generator (matches holocall.py filter chain & layout)
+  // ==========================================================================
+  function normalizeHex(hex, fallback) {
+    let h = String(hex || "").trim().replace(/^#/, "");
+    if (h.length === 3 && /^[0-9a-fA-F]{3}$/.test(h)) {
+      h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    }
+    if (/^[0-9a-fA-F]{6}$/.test(h)) return "#" + h.toLowerCase();
+    return fallback;
+  }
+
+  function hexRgb(hex) {
+    const h = normalizeHex(hex, "#5ef6ff").slice(1);
+    return [
+      parseInt(h.slice(0, 2), 16) / 255,
+      parseInt(h.slice(2, 4), 16) / 255,
+      parseInt(h.slice(4, 6), 16) / 255
+    ];
+  }
+
+  function rgbCss(rgb) {
+    return `rgb(${Math.round(rgb[0] * 255)},${Math.round(rgb[1] * 255)},${Math.round(rgb[2] * 255)})`;
+  }
+
+  function escapeXml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#x27;");
+  }
+
+  function fmtG(num) {
+    // Match Python's :g formatting for clean numeric attributes
+    const n = Number(num);
+    if (!Number.isFinite(n)) return "0";
+    return String(Number(n.toPrecision(6)));
+  }
+
+  function tintFilter(fid, rgb, contrast, glow, comment) {
+    const lw = [0.2126, 0.7152, 0.0722]; // Rec.709 luminance weights
+    const gain = 1.3;
+    const rows = rgb.map(c => lw.map(w => (c * w * gain).toFixed(4)).join(" ") + " 0 0");
+    // Alpha row: dark pixels become transparent so dark background shows through
+    rows.push(lw.map(w => (w * 1.6).toFixed(4)).join(" ") + " 0 0.06");
+    const inter = ((1 - contrast) / 2).toFixed(3);
+    const slope = fmtG(contrast);
+    const funcs = ["R", "G", "B"]
+      .map(ch => `<feFunc${ch} type="linear" slope="${slope}" intercept="${inter}"/>`)
+      .join("");
+    const glowXml = glow > 0
+      ? `<feGaussianBlur in="m" stdDeviation="${fmtG(glow)}" result="b"/>` +
+        `<feMerge><feMergeNode in="b"/><feMergeNode in="m"/></feMerge>`
+      : "";
+    const note = comment ? `<!-- ${comment} -->\n` : "";
+    return (
+      `${note}<filter id="${fid}" x="-5%" y="-5%" width="110%" height="110%" ` +
+      `color-interpolation-filters="sRGB">` +
+      `<feComponentTransfer in="SourceGraphic" result="c">${funcs}</feComponentTransfer>` +
+      `<feColorMatrix in="c" type="matrix" values="${rows.join("  ")}" result="t"/>` +
+      `<feComposite in="t" in2="SourceAlpha" operator="in" result="m"/>` +
+      `${glowXml}</filter>`
+    );
+  }
+
+  function buildSvg(o, imgHref, t = null, noiseSeed = null, showScan = true) {
+    const L = LAYOUTS[o.layout] || LAYOUTS.call;
+    const W = L.W, H = L.H;
+    const [bx, by, bw, bh] = L.box;
+    const [ix, iy, iw, ih] = (o.layout === "pfp" && o.fit === "contain") ? PFP_CIRCLE_BOX : L.box;
+
+    const plan = makePlan(o, L.box);
+    const holo = hexRgb(o.color);
+    const holoCss = rgbCss(holo);
+    const accent = normalizeHex(o.accent, DEFAULTS.accent);
+    const animated = t === null;
+    const fit = o.fit === "cover" ? "slice" : "meet";
+    const ca = Number(o.chroma);
+    const nseed = noiseSeed !== null ? noiseSeed : Math.trunc(o.seed);
+    const signal = Math.max(0, Math.min(100, Math.trunc(o.signal)));
+    const [hr, hg, hb] = holo;
+
+    const p = [];
+    p.push(
+      `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ` +
+      `viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`
+    );
+
+    // ---------- defs ----------
+    p.push("<defs>");
+    p.push(
+      `<image id="src" x="${ix}" y="${iy}" width="${iw}" height="${ih}" ` +
+      `preserveAspectRatio="xMidYMid ${fit}" href="${imgHref}" xlink:href="${imgHref}"/>`
+    );
+    p.push(tintFilter(
+      "tMain", holo, o.contrast, o.glow,
+      "Main hologram tint: linear contrast -> luminance-to-color matrix -> mask by source alpha -> soft blur glow"
+    ));
+    p.push(tintFilter(
+      "tRed", [1.0, 0.15, 0.25], o.contrast, 0,
+      "Chromatic split (left/red channel copy, no blur)"
+    ));
+    p.push(tintFilter(
+      "tBlue", [0.2, 0.35, 1.0], o.contrast, 0,
+      "Chromatic split (right/blue channel copy, no blur)"
+    ));
+    p.push(`<clipPath id="box"><rect x="${bx}" y="${by}" width="${bw}" height="${bh}"/></clipPath>`);
+    plan.bands.forEach((b, i) => {
+      p.push(`<clipPath id="band${i}"><rect x="${bx}" y="${b.y}" width="${bw}" height="${b.h}"/></clipPath>`);
+    });
+
+    p.push(
+      `<!-- Scanlines: repeating 4px tile (1px tinted highlight + 2px dark line) -->\n` +
+      `<pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">` +
+      `<rect width="4" height="1" fill="${holoCss}" opacity="0.07"/>` +
+      `<rect y="2" width="4" height="2" fill="#000" opacity="0.32"/></pattern>`
+    );
+    p.push(
+      `<!-- Static noise: fractalNoise mapped to the hologram color via feColorMatrix -->\n` +
+      `<filter id="noise" x="0" y="0" width="100%" height="100%">` +
+      `<feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="1" seed="${nseed}"/>` +
+      `<feColorMatrix type="matrix" values="0 0 0 0 ${hr.toFixed(3)}  0 0 0 0 ${hg.toFixed(3)}  0 0 0 0 ${hb.toFixed(3)}  1.2 0 0 0 -0.45"/>` +
+      `</filter>`
+    );
+    p.push(
+      `<radialGradient id="vig" cx="50%" cy="50%" r="70%">` +
+      `<stop offset="55%" stop-color="#000" stop-opacity="0"/>` +
+      `<stop offset="100%" stop-color="#000" stop-opacity="0.75"/></radialGradient>`
+    );
+    p.push(
+      `<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">` +
+      `<stop offset="0" stop-color="#03141c"/><stop offset="1" stop-color="#010609"/></linearGradient>`
+    );
+
+    p.push(`<!-- Hologram stack: red shifted left, blue shifted right, main tinted layer on top -->`);
+    p.push(`<g id="holo">`);
+    if (ca > 0) {
+      p.push(`<use href="#src" xlink:href="#src" filter="url(#tRed)" opacity="0.5" transform="translate(${fmtG(-ca)},0)"/>`);
+      p.push(`<use href="#src" xlink:href="#src" filter="url(#tBlue)" opacity="0.5" transform="translate(${fmtG(ca)},0)"/>`);
+    }
+    p.push(`<use href="#src" xlink:href="#src" filter="url(#tMain)"/>`);
+    p.push(`</g>`);
+    p.push("</defs>");
+
+    // ---------- background ----------
+    p.push(`<rect width="${W}" height="${H}" fill="#05080c"/>`);
+
+    // ---------- hologram window ----------
+    p.push(`<g clip-path="url(#box)">`);
+    p.push(`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="url(#bg)"/>`);
+
+    const fl = plan.flicker;
+    if (animated) {
+      p.push("<g>");
+      p.push(
+        `<animate attributeName="opacity" values="${fl.join(";")}" ` +
+        `dur="${fmtG(plan.flicker_dur)}s" calcMode="discrete" repeatCount="indefinite"/>`
+      );
+    } else {
+      p.push(`<g opacity="${discrete(fl, plan.flicker_dur, t)}">`);
+    }
+
+    p.push(`<use href="#holo" xlink:href="#holo"/>`);
+    plan.bands.forEach((b, i) => {
+      p.push(`<g clip-path="url(#band${i})">`);
+      p.push(`<rect x="${bx}" y="${b.y}" width="${bw}" height="${b.h}" fill="#02090d"/>`);
+      if (animated) {
+        const vals = b.vals.map(v => `${v} 0`).join(";");
+        p.push(
+          `<use href="#holo" xlink:href="#holo">` +
+          `<animateTransform attributeName="transform" type="translate" values="${vals}" ` +
+          `dur="${fmtG(b.dur)}s" calcMode="discrete" repeatCount="indefinite"/></use>`
+        );
+      } else {
+        const dx = discrete(b.vals, b.dur, t);
+        p.push(`<use href="#holo" xlink:href="#holo" transform="translate(${dx},0)"/>`);
+      }
+      p.push("</g>");
+    });
+    p.push("</g>");
+
+    // Rolling scan bar
+    if (showScan) {
+      const y0 = by - 40, y1 = by + bh;
+      const fill = `fill="${holoCss}" opacity="0.09"`;
+      if (animated) {
+        p.push(
+          `<rect x="${bx}" y="${y0}" width="${bw}" height="40" ${fill}>` +
+          `<animate attributeName="y" values="${y0};${y1}" dur="${fmtG(LOOP)}s" repeatCount="indefinite"/></rect>`
+        );
+      } else {
+        const m = ((t % LOOP) + LOOP) % LOOP;
+        const y = y0 + (y1 - y0) * (m / LOOP);
+        p.push(`<rect x="${bx}" y="${y.toFixed(1)}" width="${bw}" height="40" ${fill}/>`);
+      }
+    }
+
+    p.push(`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="url(#scan)"/>`);
+    if (o.noise > 0) {
+      p.push(`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" filter="url(#noise)" opacity="${fmtG(o.noise)}"/>`);
+    }
+    p.push(`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="url(#vig)"/>`);
+    p.push("</g>");
+
+    // ---------- call frame ----------
+    if (o.layout === "call") {
+      p.push(
+        `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" ` +
+        `stroke="${holoCss}" stroke-opacity="0.35"/>`
+      );
+      const r = bx + bw, bb = by + bh;
+      p.push(`<g stroke="${accent}" stroke-width="3" fill="none">`);
+      p.push(`<path d="M${bx},${by + 20} V${by} H${bx + 20}"/><path d="M${r - 20},${by} H${r} V${by + 20}"/>`);
+      p.push(`<path d="M${bx},${bb - 20} V${bb} H${bx + 20}"/><path d="M${r - 20},${bb} H${r} V${bb - 20}"/>`);
+      p.push("</g>");
+      p.push(`<g font-family="${FONT}" font-weight="bold">`);
+      p.push(`<text x="${bx}" y="62" font-size="14" letter-spacing="4" fill="${accent}">${escapeXml(o.header)}</text>`);
+      p.push(`<text x="${bx}" y="98" font-size="30" letter-spacing="3" fill="${holoCss}">${escapeXml(o.name)}</text>`);
+      p.push("</g>");
+
+      const filled = Math.max(0, Math.min(4, Math.ceil(signal / 25)));
+      for (let i = 0; i < 4; i++) {
+        const h = 8 + i * 6;
+        p.push(
+          `<rect x="${r - 52 + i * 13}" y="${98 - h}" width="8" height="${h}" fill="${accent}" ` +
+          `opacity="${i < filled ? 0.9 : 0.2}"/>`
+        );
+      }
+      p.push(`<rect x="${bx}" y="${bb + 10}" width="${Math.round(bw * 0.48)}" height="4" fill="${accent}" opacity="0.8"/>`);
+      p.push(`<rect x="${Math.round(bx + bw * 0.5)}" y="${bb + 10}" width="${Math.round(bw * 0.14)}" height="4" fill="${accent}" opacity="0.35"/>`);
+      p.push(`<g font-family="${FONT}" font-size="12" font-weight="bold" letter-spacing="2">`);
+      p.push(`<text x="${bx}" y="${bb + 34}" fill="${holoCss}">${escapeXml(o.footer)}</text>`);
+      p.push(`<text x="${r}" y="${bb + 34}" text-anchor="end" fill="${accent}">SIGNAL ${signal}%</text>`);
+      p.push("</g>");
+    }
+
+    p.push("</svg>");
+    return p.join("\n");
+  }
+
+  // ==========================================================================
+  // 3. Built-in sample portrait & GIF first-frame extractor
+  // ==========================================================================
+  const SAMPLE_SVG = [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="400" height="480">',
+    '<defs>',
+    '<radialGradient id="sFace" cx="46%" cy="38%" r="55%">',
+    '<stop offset="0%" stop-color="#f2f2f2"/>',
+    '<stop offset="55%" stop-color="#9e9e9e"/>',
+    '<stop offset="100%" stop-color="#2c2c2c"/>',
+    '</radialGradient>',
+    '<linearGradient id="sCoat" x1="0" y1="0" x2="1" y2="1">',
+    '<stop offset="0%" stop-color="#c8c8c8"/>',
+    '<stop offset="100%" stop-color="#303030"/>',
+    '</linearGradient>',
+    '</defs>',
+    '<path d="M55,480 C65,365 118,325 200,325 C282,325 335,365 345,480 Z" fill="url(#sCoat)"/>',
+    '<path d="M145,326 L200,395 L255,326 L278,348 L200,435 L122,348 Z" fill="#eaeaea" opacity="0.75"/>',
+    '<rect x="172" y="268" width="56" height="68" rx="18" fill="#888"/>',
+    '<ellipse cx="200" cy="192" rx="76" ry="96" fill="url(#sFace)"/>',
+    '<path d="M124,185 C122,110 155,82 205,82 C258,82 280,122 276,182 C264,145 240,126 196,126 C158,126 138,148 124,185 Z" fill="#dcdcdc"/>',
+    '<rect x="138" y="168" width="124" height="28" rx="10" fill="#181818"/>',
+    '<rect x="148" y="176" width="104" height="10" rx="5" fill="#ffffff" opacity="0.92"/>',
+    '<path d="M174,236 Q200,248 226,236" stroke="#303030" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    '<path d="M144,210 L166,222 L166,252" stroke="#ffffff" stroke-width="2.5" fill="none" opacity="0.7"/>',
+    '<path d="M256,210 L234,222 L234,252" stroke="#ffffff" stroke-width="2.5" fill="none" opacity="0.7"/>',
+    '</svg>'
+  ].join("");
+
+  function bytesToBase64(bytes) {
+    let bin = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function svgToDataUri(svgStr) {
+    return "data:image/svg+xml;base64," + bytesToBase64(new TextEncoder().encode(svgStr));
+  }
+
+  const SAMPLE_HREF = svgToDataUri(SAMPLE_SVG);
+
+  function extractGifFirstFrame(uint8) {
+    if (uint8.length < 14) return uint8;
+    const hdr = String.fromCharCode(uint8[0], uint8[1], uint8[2], uint8[3], uint8[4], uint8[5]);
+    if (hdr !== "GIF87a" && hdr !== "GIF89a") return uint8;
+    try {
+      let pos = 13;
+      const packed = uint8[10];
+      if (packed & 0x80) pos += 3 * (1 << ((packed & 0x07) + 1));
+      const parts = [uint8.subarray(0, pos)];
+      let frameDone = false;
+      while (pos < uint8.length) {
+        const b = uint8[pos];
+        if (b === 0x3B) break;
+        if (b === 0x21) {
+          if (pos + 2 > uint8.length) return uint8;
+          const label = uint8[pos + 1];
+          const start = pos;
+          pos += 2;
+          while (pos < uint8.length) {
+            const sz = uint8[pos++];
+            if (sz === 0) break;
+            pos += sz;
+          }
+          if (label === 0xF9 && !frameDone) parts.push(uint8.subarray(start, pos));
+        } else if (b === 0x2C) {
+          const start = pos;
+          if (pos + 10 > uint8.length) return uint8;
+          const ip = uint8[pos + 9];
+          pos += 10;
+          if (ip & 0x80) pos += 3 * (1 << ((ip & 0x07) + 1));
+          pos += 1; // LZW min code size
+          while (pos < uint8.length) {
+            const sz = uint8[pos++];
+            if (sz === 0) break;
+            pos += sz;
+          }
+          parts.push(uint8.subarray(start, pos));
+          frameDone = true;
+          break;
+        } else {
+          return uint8;
+        }
+      }
+      if (!frameDone) return uint8;
+      const total = parts.reduce((acc, a) => acc + a.length, 1);
+      const out = new Uint8Array(total);
+      let off = 0;
+      for (const part of parts) { out.set(part, off); off += part.length; }
+      out[off] = 0x3B;
+      return out;
+    } catch {
+      return uint8;
+    }
+  }
+
+  // ==========================================================================
+  // 4. In-browser GIF89a encoder (Median-Cut palette + Bayer 4x4 + Diff Rect + LZW)
+  // ==========================================================================
+  const BAYER4 = [
+    -7.5,  0.5, -5.5,  2.5,
+     4.5, -3.5,  6.5, -1.5,
+    -4.5,  3.5, -6.5,  1.5,
+     7.5, -0.5,  5.5, -2.5
+  ];
+
+  function buildMedianCutPalette(samples, maxColors) {
+    // samples: flat Uint8Array of RGB triples [r, g, b, ...]
+    const count = Math.floor(samples.length / 3);
+    if (count === 0) {
+      const pal = new Uint8Array(64 * 3);
+      return pal;
+    }
+
+    const idxs = new Int32Array(count);
+    for (let i = 0; i < count; i++) idxs[i] = i;
+
+    function makeBox(start, end) {
+      let r0 = 255, r1 = 0, g0 = 255, g1 = 0, b0 = 255, b1 = 0;
+      for (let i = start; i < end; i++) {
+        const p = idxs[i] * 3;
+        const r = samples[p], g = samples[p + 1], b = samples[p + 2];
+        if (r < r0) r0 = r; if (r > r1) r1 = r;
+        if (g < g0) g0 = g; if (g > g1) g1 = g;
+        if (b < b0) b0 = b; if (b > b1) b1 = b;
+      }
+      const dr = r1 - r0, dg = g1 - g0, db = b1 - b0;
+      const maxRange = Math.max(dr, dg, db);
+      const ch = dr >= dg && dr >= db ? 0 : (dg >= db ? 1 : 2);
+      const len = end - start;
+      const score = maxRange === 0 || len < 2 ? 0 : maxRange * Math.pow(len, 0.25);
+      return { start, end, ch, score };
+    }
+
+    const boxes = [makeBox(0, count)];
+    while (boxes.length < maxColors) {
+      let bestIdx = -1, bestScore = 0;
+      for (let i = 0; i < boxes.length; i++) {
+        if (boxes[i].score > bestScore) {
+          bestScore = boxes[i].score;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx < 0) break;
+      const box = boxes[bestIdx];
+      // Bucket-sort (counting sort over 0..255) along widest channel for O(n) splitting
+      const ch = box.ch;
+      const hist = new Int32Array(256);
+      for (let i = box.start; i < box.end; i++) {
+        hist[samples[idxs[i] * 3 + ch]]++;
+      }
+      let sum = 0;
+      const half = (box.end - box.start) >> 1;
+      let splitVal = 0;
+      for (let v = 0; v < 256; v++) {
+        sum += hist[v];
+        if (sum >= half) { splitVal = v; break; }
+      }
+      // Partition in-place around splitVal
+      let lo = box.start, hi = box.end - 1;
+      while (lo <= hi) {
+        while (lo <= hi && samples[idxs[lo] * 3 + ch] <= splitVal) lo++;
+        while (lo <= hi && samples[idxs[hi] * 3 + ch] > splitVal) hi--;
+        if (lo < hi) {
+          const t = idxs[lo]; idxs[lo] = idxs[hi]; idxs[hi] = t;
+          lo++; hi--;
+        }
+      }
+      // Guarantee non-empty split if all values <= splitVal
+      let mid = lo;
+      if (mid <= box.start || mid >= box.end) {
+        mid = (box.start + box.end) >> 1;
+      }
+      boxes.splice(bestIdx, 1, makeBox(box.start, mid), makeBox(mid, box.end));
+    }
+
+    const pal = new Uint8Array(64 * 3); // 64-color global table (index 63 reserved for transparency)
+    for (let i = 0; i < boxes.length && i < maxColors; i++) {
+      const box = boxes[i];
+      let sr = 0, sg = 0, sb = 0;
+      const len = Math.max(1, box.end - box.start);
+      for (let j = box.start; j < box.end; j++) {
+        const p = idxs[j] * 3;
+        sr += samples[p]; sg += samples[p + 1]; sb += samples[p + 2];
+      }
+      pal[i * 3]     = Math.round(sr / len);
+      pal[i * 3 + 1] = Math.round(sg / len);
+      pal[i * 3 + 2] = Math.round(sb / len);
+    }
+    return pal;
+  }
+
+  function createColorMapper(palette, numOpaque) {
+    // 5-5-5 RGB lookup cache for blazing-fast nearest-color matching
+    const cache = new Uint8Array(32768);
+    cache.fill(255);
+    return function mapRgb(r, g, b) {
+      const rr = r < 0 ? 0 : (r > 255 ? 255 : r);
+      const gg = g < 0 ? 0 : (g > 255 ? 255 : g);
+      const bb = b < 0 ? 0 : (b > 255 ? 255 : b);
+      const key = ((rr >> 3) << 10) | ((gg >> 3) << 5) | (bb >> 3);
+      let idx = cache[key];
+      if (idx !== 255) return idx;
+      let best = 0, bestDist = 1e9;
+      for (let i = 0; i < numOpaque; i++) {
+        const dr = rr - palette[i * 3];
+        const dg = gg - palette[i * 3 + 1];
+        const db = bb - palette[i * 3 + 2];
+        const d = dr * dr * 2 + dg * dg * 4 + db * db; // perceptual luminance weighting
+        if (d < bestDist) { bestDist = d; best = i; }
+      }
+      cache[key] = best;
+      return best;
+    };
+  }
+
+  function lzwEncode(indices, minCodeSize) {
+    const CC = 1 << minCodeSize;
+    const EOI = CC + 1;
+    const TABLE_SIZE = 8192; // power of 2 > 4096 for fast open-addressing
+    const MASK = TABLE_SIZE - 1;
+    const keys = new Int32Array(TABLE_SIZE);
+    const vals = new Int32Array(TABLE_SIZE);
+    keys.fill(-1);
+
+    const out = [];
+    const block = new Uint8Array(255);
+    let blockLen = 0;
+    let bitBuf = 0, bitCount = 0;
+
+    function flushBlock() {
+      if (blockLen > 0) {
+        out.push(blockLen);
+        for (let i = 0; i < blockLen; i++) out.push(block[i]);
+        blockLen = 0;
+      }
+    }
+
+    function writeBits(code, size) {
+      bitBuf |= (code << bitCount);
+      bitCount += size;
+      while (bitCount >= 8) {
+        block[blockLen++] = bitBuf & 0xFF;
+        if (blockLen === 255) flushBlock();
+        bitBuf >>>= 8;
+        bitCount -= 8;
+      }
+    }
+
+    let codeSize = minCodeSize + 1;
+    let nextCode = EOI + 1;
+    writeBits(CC, codeSize);
+
+    if (indices.length > 0) {
+      let prefix = indices[0];
+      for (let i = 1; i < indices.length; i++) {
+        const c = indices[i];
+        const k = (prefix << 8) | c;
+        let slot = ((prefix << 5) ^ c) & MASK;
+        let found = -1;
+        while (keys[slot] !== -1) {
+          if (keys[slot] === k) { found = vals[slot]; break; }
+          slot = (slot + 1) & MASK;
+        }
+        if (found !== -1) {
+          prefix = found;
+        } else {
+          writeBits(prefix, codeSize);
+          if (nextCode < 4096) {
+            if (nextCode === (1 << codeSize) && codeSize < 12) codeSize++;
+            keys[slot] = k;
+            vals[slot] = nextCode++;
+          } else {
+            writeBits(CC, codeSize);
+            keys.fill(-1);
+            nextCode = EOI + 1;
+            codeSize = minCodeSize + 1;
+          }
+          prefix = c;
+        }
+      }
+      writeBits(prefix, codeSize);
+      if (nextCode === (1 << codeSize) && codeSize < 12) codeSize++;
+    }
+
+    writeBits(EOI, codeSize);
+    if (bitCount > 0) {
+      block[blockLen++] = bitBuf & 0xFF;
+    }
+    flushBlock();
+    out.push(0); // sub-block terminator
+    return new Uint8Array(out);
+  }
+
+  async function encodeGifAsync(framesRgba, w, h, fps, onProgress) {
+    const numFrames = framesRgba.length;
+    const TRANSP = 63;
+    const NUM_OPAQUE = 63;
+    const MIN_CODE_SIZE = 6; // 64-entry palette
+
+    // 1. Sample up to 8 evenly spaced frames for global median-cut palette
+    const sampleFrames = Math.min(numFrames, 8);
+    const totalPixels = w * h;
+    const stride = Math.max(1, Math.floor((sampleFrames * totalPixels) / 42000));
+    const sampledList = [];
+    for (let s = 0; s < sampleFrames; s++) {
+      const fi = Math.floor((s * numFrames) / sampleFrames);
+      const rgba = framesRgba[fi];
+      for (let p = 0; p < totalPixels; p += stride) {
+        const off = p * 4;
+        sampledList.push(rgba[off], rgba[off + 1], rgba[off + 2]);
+      }
+    }
+    const palette = buildMedianCutPalette(new Uint8Array(sampledList), NUM_OPAQUE);
+    const mapRgb = createColorMapper(palette, NUM_OPAQUE);
+
+    const chunks = [];
+    function pushBytes(arr) { chunks.push(arr instanceof Uint8Array ? arr : new Uint8Array(arr)); }
+
+    // Header + Logical Screen Descriptor (64-color Global Color Table: 0x80 | 0x70 | 0x05 = 0xF5)
+    pushBytes([
+      0x47, 0x49, 0x46, 0x38, 0x39, 0x61, // GIF89a
+      w & 0xFF, (w >> 8) & 0xFF,
+      h & 0xFF, (h >> 8) & 0xFF,
+      0xF5, 0x00, 0x00
+    ]);
+    pushBytes(palette); // 64 * 3 = 192 bytes
+
+    // NETSCAPE2.0 infinite loop extension
+    pushBytes([
+      0x21, 0xFF, 0x0B,
+      0x4E, 0x45, 0x54, 0x53, 0x43, 0x41, 0x50, 0x45, 0x32, 0x2E, 0x30,
+      0x03, 0x01, 0x00, 0x00, 0x00
+    ]);
+
+    const prevIndices = new Uint8Array(totalPixels);
+    const currIndices = new Uint8Array(totalPixels);
+
+    for (let i = 0; i < numFrames; i++) {
+      const rgba = framesRgba[i];
+      // Quantize with 4x4 Bayer ordered dithering
+      for (let y = 0; y < h; y++) {
+        const bRow = (y & 3) << 2;
+        const rowOff = y * w;
+        for (let x = 0; x < w; x++) {
+          const p = rowOff + x;
+          const off = p * 4;
+          const d = BAYER4[bRow | (x & 3)] * 1.0;
+          currIndices[p] = mapRgb(rgba[off] + d, rgba[off + 1] + d, rgba[off + 2] + d);
+        }
+      }
+
+      let fx = 0, fy = 0, fw = w, fh = h;
+      let framePixels;
+      const useTransp = i > 0;
+
+      if (!useTransp) {
+        prevIndices.set(currIndices);
+        framePixels = currIndices;
+      } else {
+        // Find tight diff bounding box against previous frame
+        let minX = w, minY = h, maxX = -1, maxY = -1;
+        for (let y = 0; y < h; y++) {
+          const rowOff = y * w;
+          for (let x = 0; x < w; x++) {
+            const p = rowOff + x;
+            if (currIndices[p] !== prevIndices[p]) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX < minX) {
+          // Identical frame: emit 1x1 transparent pixel
+          fx = 0; fy = 0; fw = 1; fh = 1;
+          framePixels = new Uint8Array([TRANSP]);
+        } else {
+          fx = minX; fy = minY; fw = maxX - minX + 1; fh = maxY - minY + 1;
+          framePixels = new Uint8Array(fw * fh);
+          let outP = 0;
+          for (let y = fy; y < fy + fh; y++) {
+            const rowOff = y * w;
+            for (let x = fx; x < fx + fw; x++) {
+              const p = rowOff + x;
+              const v = currIndices[p];
+              if (v === prevIndices[p]) {
+                framePixels[outP++] = TRANSP;
+              } else {
+                prevIndices[p] = v;
+                framePixels[outP++] = v;
+              }
+            }
+          }
+        }
+      }
+
+      // Distribute centisecond rounding cleanly so 4s loop stays exact
+      const delayCs = Math.max(2, Math.round(((i + 1) * 100) / fps) - Math.round((i * 100) / fps));
+      // Graphic Control Extension: disposal=1 (do not dispose), transparent flag if i>0
+      pushBytes([
+        0x21, 0xF9, 0x04,
+        useTransp ? 0x05 : 0x04,
+        delayCs & 0xFF, (delayCs >> 8) & 0xFF,
+        useTransp ? TRANSP : 0x00,
+        0x00
+      ]);
+
+      // Image Descriptor
+      pushBytes([
+        0x2C,
+        fx & 0xFF, (fx >> 8) & 0xFF,
+        fy & 0xFF, (fy >> 8) & 0xFF,
+        fw & 0xFF, (fw >> 8) & 0xFF,
+        fh & 0xFF, (fh >> 8) & 0xFF,
+        0x00 // no local color table, not interlaced
+      ]);
+
+      // LZW compressed image data
+      pushBytes([MIN_CODE_SIZE]);
+      pushBytes(lzwEncode(framePixels, MIN_CODE_SIZE));
+
+      if (onProgress) onProgress((i + 1) / numFrames);
+      await nextTick();
+    }
+
+    pushBytes([0x3B]); // GIF trailer
+    return new Blob(chunks, { type: "image/gif" });
+  }
+
+  function nextTick() {
+    return new Promise(resolve => setTimeout(resolve, 0));
+  }
+
+  // ==========================================================================
+  // 5. Studio state, UI bindings, localStorage & exports
+  // ==========================================================================
+  let state = loadSavedSettings();
+  let currentImgHref = SAMPLE_HREF;
+  let currentBaseName = "portrait";
+  let previewScheduled = false;
+  let exporting = false;
+
+  const previewHost = document.getElementById("ui-preview-host");
+  const dropzone = document.getElementById("ui-dropzone");
+  const fileInput = document.getElementById("ui-file-input");
+  const presetInput = document.getElementById("ui-preset-input");
+  const fileInfo = document.getElementById("ui-file-info");
+  const statusText = document.getElementById("ui-status-text");
+  const progressTrack = document.getElementById("ui-progress-track");
+  const progressFill = document.getElementById("ui-progress-fill");
+  const btnSvg = document.getElementById("ui-exp-svg");
+  const btnPng = document.getElementById("ui-exp-png");
+  const btnGif = document.getElementById("ui-exp-gif");
+
+  function sanitizeSettings(raw) {
+    const out = Object.assign({}, DEFAULTS);
+    if (!raw || typeof raw !== "object") return out;
+    for (const k of Object.keys(DEFAULTS)) {
+      if (!(k in raw) || raw[k] === null || raw[k] === undefined) continue;
+      if (k === "layout") {
+        if (raw[k] === "call" || raw[k] === "pfp") out[k] = raw[k];
+      } else if (k === "fit") {
+        if (raw[k] === "cover" || raw[k] === "contain") out[k] = raw[k];
+      } else if (k === "color" || k === "accent") {
+        out[k] = normalizeHex(raw[k], DEFAULTS[k]);
+      } else if (INT_KEYS.has(k)) {
+        const n = Math.trunc(Number(raw[k]));
+        if (Number.isFinite(n)) out[k] = n;
+      } else if (FLOAT_KEYS.has(k)) {
+        const n = Number(raw[k]);
+        if (Number.isFinite(n)) out[k] = n;
+      } else {
+        out[k] = String(raw[k]);
+      }
+    }
+    out.signal = Math.max(0, Math.min(100, out.signal));
+    out.bands = Math.max(0, Math.min(10, out.bands));
+    out.glitch = Math.max(0, Math.min(200, out.glitch));
+    out.noise = Math.max(0, Math.min(1, out.noise));
+    out.size = Math.max(64, Math.min(4096, out.size));
+    out.gif_size = Math.max(64, Math.min(1024, out.gif_size));
+    out.fps = Math.max(1, Math.min(30, out.fps));
+    return out;
+  }
+
+  function loadSavedSettings() {
+    try {
+      const txt = window.localStorage.getItem(STORAGE_KEY);
+      if (txt) return sanitizeSettings(JSON.parse(txt));
+    } catch (_) {
+      // Ignore storage errors (private mode or restricted file:// origins)
+    }
+    return Object.assign({}, DEFAULTS);
+  }
+
+  function saveSettings() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+
+  function setStatus(msg, pct = null) {
+    statusText.textContent = msg;
+    if (pct === null) {
+      progressTrack.classList.remove("ui-active");
+      progressFill.style.width = "0%";
+    } else {
+      progressTrack.classList.add("ui-active");
+      progressFill.style.width = `${Math.max(0, Math.min(100, Math.round(pct * 100)))}%`;
+    }
+  }
+
+  function syncControlsFromState(preserveFocused = false) {
+    const active = preserveFocused ? document.activeElement : null;
+    for (const el of document.querySelectorAll("[data-opt]")) {
+      const k = el.getAttribute("data-opt");
+      if (el === active && (el.type === "text" || el.type === "number")) continue;
+      el.value = String(state[k]);
+    }
+    for (const span of document.querySelectorAll("[data-val]")) {
+      const k = span.getAttribute("data-val");
+      span.textContent = k === "signal" ? `${state[k]}%`
+        : (k === "size" || k === "gif_size") ? `${state[k]}px`
+        : String(state[k]);
+    }
+    document.getElementById("opt-color-picker").value = normalizeHex(state.color, DEFAULTS.color);
+    document.getElementById("opt-accent-picker").value = normalizeHex(state.accent, DEFAULTS.accent);
+
+    const isPfp = state.layout === "pfp";
+    for (const row of document.querySelectorAll(".ui-call-only")) {
+      row.classList.toggle("ui-dimmed", isPfp);
+    }
+  }
+
+  function schedulePreview() {
+    if (previewScheduled) return;
+    previewScheduled = true;
+    requestAnimationFrame(() => {
+      previewScheduled = false;
+      previewHost.innerHTML = buildSvg(state, currentImgHref, null, null, true);
+    });
+  }
+
+  function onOptionChange(key, rawValue, allowShortHex = false) {
+    if (key === "color" || key === "accent") {
+      const trimmed = String(rawValue || "").trim().replace(/^#/, "");
+      if (!allowShortHex && trimmed.length !== 6) return;
+      const norm = normalizeHex(rawValue, null);
+      if (!norm) return;
+      state[key] = norm;
+      document.getElementById(`opt-${key}-picker`).value = norm;
+    } else if (INT_KEYS.has(key)) {
+      if (String(rawValue).trim() === "") return;
+      const n = Math.trunc(Number(rawValue));
+      if (!Number.isFinite(n)) return;
+      state[key] = n;
+    } else if (FLOAT_KEYS.has(key)) {
+      if (String(rawValue).trim() === "") return;
+      const n = Number(rawValue);
+      if (!Number.isFinite(n)) return;
+      state[key] = n;
+    } else {
+      state[key] = rawValue;
+    }
+    syncControlsFromState(true);
+    saveSettings();
+    schedulePreview();
+  }
+
+  // Bind all form controls
+  for (const el of document.querySelectorAll("[data-opt]")) {
+    const key = el.getAttribute("data-opt");
+    const evt = (el.tagName === "SELECT") ? "change" : "input";
+    el.addEventListener(evt, () => onOptionChange(key, el.value, false));
+    if (key === "color" || key === "accent") {
+      el.addEventListener("change", () => {
+        onOptionChange(key, el.value, true);
+        syncControlsFromState(false);
+      });
+    }
+  }
+
+  document.getElementById("opt-color-picker").addEventListener("input", e => {
+    document.getElementById("opt-color").value = e.target.value;
+    onOptionChange("color", e.target.value);
+  });
+  document.getElementById("opt-accent-picker").addEventListener("input", e => {
+    document.getElementById("opt-accent").value = e.target.value;
+    onOptionChange("accent", e.target.value);
+  });
+
+  // Action buttons
+  document.getElementById("ui-btn-rand-seed").addEventListener("click", () => {
+    state.seed = Math.floor(Math.random() * 99999) + 1;
+    syncControlsFromState();
+    saveSettings();
+    schedulePreview();
+    setStatus(`Seed randomized to ${state.seed}`);
+  });
+
+  document.getElementById("ui-btn-reset").addEventListener("click", () => {
+    state = Object.assign({}, DEFAULTS);
+    syncControlsFromState();
+    saveSettings();
+    schedulePreview();
+    setStatus("Reset all settings to defaults");
+  });
+
+  document.getElementById("ui-btn-save-preset").addEventListener("click", () => {
+    const clean = sanitizeSettings(state);
+    const blob = new Blob([JSON.stringify(clean, null, 2) + "\n"], { type: "application/json" });
+    triggerDownload(blob, `holocall_${clean.layout}_preset.json`);
+    setStatus("Saved preset JSON");
+  });
+
+  document.getElementById("ui-btn-load-preset").addEventListener("click", () => {
+    presetInput.value = "";
+    presetInput.click();
+  });
+
+  presetInput.addEventListener("change", async () => {
+    const file = presetInput.files && presetInput.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("Preset must be a JSON object");
+      }
+      state = sanitizeSettings(Object.assign({}, state, data));
+      syncControlsFromState();
+      saveSettings();
+      schedulePreview();
+      setStatus(`Loaded preset: ${file.name}`);
+    } catch (err) {
+      setStatus(`Failed to load preset: ${err.message}`);
+    }
+  });
+
+  // Image file loading (drag-and-drop & file picker)
+  function loadImageFile(file) {
+    if (!file) return;
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    const extMime = {
+      png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg",
+      gif: "image/gif", webp: "image/webp", svg: "image/svg+xml"
+    };
+    const mime = extMime[ext] || file.type || "image/png";
+    const reader = new FileReader();
+    reader.onload = () => {
+      let bytes = new Uint8Array(reader.result);
+      if (mime === "image/gif") bytes = extractGifFirstFrame(bytes);
+      currentImgHref = `data:${mime};base64,${bytesToBase64(bytes)}`;
+      currentBaseName = file.name.replace(/\.[^.]+$/, "") || "holocall";
+      fileInfo.textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+      schedulePreview();
+      setStatus(`Loaded ${file.name}`);
+    };
+    reader.onerror = () => setStatus("Failed to read selected image");
+    reader.readAsArrayBuffer(file);
+  }
+
+  dropzone.addEventListener("click", () => {
+    fileInput.value = "";
+    fileInput.click();
+  });
+  dropzone.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fileInput.value = "";
+      fileInput.click();
+    }
+  });
+  fileInput.addEventListener("change", () => {
+    if (fileInput.files && fileInput.files[0]) loadImageFile(fileInput.files[0]);
+  });
+
+  for (const evt of ["dragenter", "dragover"]) {
+    dropzone.addEventListener(evt, e => {
+      e.preventDefault();
+      dropzone.classList.add("ui-dragover");
+    });
+  }
+  for (const evt of ["dragleave", "drop"]) {
+    dropzone.addEventListener(evt, e => {
+      e.preventDefault();
+      dropzone.classList.remove("ui-dragover");
+    });
+  }
+  dropzone.addEventListener("drop", e => {
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) loadImageFile(file);
+  });
+
+  // ==========================================================================
+  // 6. Export handlers (SVG, PNG, GIF)
+  // ==========================================================================
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  function setExportBusy(busy) {
+    exporting = busy;
+    btnSvg.disabled = busy;
+    btnPng.disabled = busy;
+    btnGif.disabled = busy;
+  }
+
+  function rasterizeSvgToCanvas(svgStr, canvas, ctx) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = async () => {
+        try {
+          if (img.decode) await img.decode().catch(() => {});
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve();
+        } catch (err) {
+          reject(err);
+        }
+      };
+      img.onerror = () => reject(new Error("Failed to rasterize SVG frame"));
+      img.src = svgToDataUri(svgStr);
+    });
+  }
+
+  btnSvg.addEventListener("click", () => {
+    if (exporting) return;
+    const svg = buildSvg(state, currentImgHref, null, null, true);
+    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    triggerDownload(blob, `${currentBaseName}_holocall.svg`);
+    setStatus(`Exported ${currentBaseName}_holocall.svg`);
+  });
+
+  btnPng.addEventListener("click", async () => {
+    if (exporting) return;
+    setExportBusy(true);
+    try {
+      const L = LAYOUTS[state.layout] || LAYOUTS.call;
+      const w = state.size;
+      const h = Math.round((w * L.H) / L.W);
+      setStatus(`Rendering ${w}x${h} PNG...`, 0.35);
+      const svg = buildSvg(state, currentImgHref, 0.0, state.seed, false);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      await rasterizeSvgToCanvas(svg, canvas, ctx);
+      setStatus(`Encoding PNG...`, 0.8);
+      const blob = await new Promise((res, rej) => {
+        canvas.toBlob(b => (b ? res(b) : rej(new Error("Canvas PNG encoding failed"))), "image/png");
+      });
+      triggerDownload(blob, `${currentBaseName}_holocall.png`);
+      setStatus(`Exported ${currentBaseName}_holocall.png (${w}x${h}, ${Math.round(blob.size / 1024)} KB)`);
+    } catch (err) {
+      setStatus(`PNG export error: ${err.message}`);
+    } finally {
+      setExportBusy(false);
+    }
+  });
+
+  btnGif.addEventListener("click", async () => {
+    if (exporting) return;
+    setExportBusy(true);
+    try {
+      const L = LAYOUTS[state.layout] || LAYOUTS.call;
+      const w = state.gif_size;
+      const h = Math.round((w * L.H) / L.W);
+      const fps = state.fps;
+      const n = Math.max(1, Math.round(LOOP * fps));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const frames = [];
+
+      for (let i = 0; i < n; i++) {
+        const t = i / fps;
+        const nseed = state.seed + Math.floor(i / 10);
+        const svg = buildSvg(state, currentImgHref, t, nseed, true);
+        await rasterizeSvgToCanvas(svg, canvas, ctx);
+        frames.push(ctx.getImageData(0, 0, w, h).data);
+        setStatus(`Rendering GIF frame ${i + 1}/${n}...`, ((i + 1) / n) * 0.55);
+        await nextTick();
+      }
+
+      setStatus("Building palette & encoding GIF...", 0.58);
+      await nextTick();
+
+      const blob = await encodeGifAsync(frames, w, h, fps, p => {
+        setStatus(`Encoding GIF frame ${Math.round(p * n)}/${n}...`, 0.58 + p * 0.42);
+      });
+      triggerDownload(blob, `${currentBaseName}_holocall.gif`);
+      setStatus(`Exported ${currentBaseName}_holocall.gif (${w}x${h}, ${n} frames, ${Math.round(blob.size / 1024)} KB)`);
+    } catch (err) {
+      setStatus(`GIF export error: ${err.message}`);
+    } finally {
+      setExportBusy(false);
+    }
+  });
+
+  // Expose minimal test hooks on window for automated verification without polluting UI
+  window.__holocallStudio = {
+    getState: () => Object.assign({}, state),
+    makePlan: (o, box) => makePlan(o || state, box || LAYOUTS[(o || state).layout].box),
+    buildSvg: (o, href, t, ns, scan) => buildSvg(o || state, href || currentImgHref, t, ns, scan)
+  };
+
+  // Initial render
+  syncControlsFromState();
+  schedulePreview();
+})();
+</script>
+</body>
+</html>

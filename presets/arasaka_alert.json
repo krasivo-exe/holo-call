@@ -1,0 +1,20 @@
+{
+  "layout": "call",
+  "name": "SABURO ARASAKA",
+  "header": "PRIORITY CALL",
+  "footer": "CORP-NET // ARASAKA",
+  "signal": 96,
+  "color": "#ff4a68",
+  "accent": "#ffd75e",
+  "fit": "cover",
+  "contrast": 1.45,
+  "glow": 3.5,
+  "chroma": 7,
+  "glitch": 28,
+  "bands": 4,
+  "noise": 0.3,
+  "seed": 2077,
+  "size": 1024,
+  "gif_size": 400,
+  "fps": 12
+}

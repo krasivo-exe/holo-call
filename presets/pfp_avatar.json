@@ -1,0 +1,20 @@
+{
+  "layout": "pfp",
+  "name": "UNKNOWN CALLER",
+  "header": "INCOMING CALL",
+  "footer": "ENCRYPTED // NC-NET",
+  "signal": 87,
+  "color": "#5ef6ff",
+  "accent": "#ff5c5c",
+  "fit": "cover",
+  "contrast": 1.3,
+  "glow": 3,
+  "chroma": 5,
+  "glitch": 20,
+  "bands": 3,
+  "noise": 0.35,
+  "seed": 7,
+  "size": 1024,
+  "gif_size": 400,
+  "fps": 12
+}

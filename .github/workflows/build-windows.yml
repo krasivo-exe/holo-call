@@ -1,0 +1,53 @@
+name: Build Windows Standalone
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: win-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSYS2 (UCRT64 + GTK3)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-gtk3
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-python
+            make
+            zip
+
+      - name: Build and bundle portable Windows zip
+        run: bash scripts/build_windows.sh
+
+      - name: Test bundled Windows executable and holocall.py parity
+        run: |
+          HOLO_STUDIO_BIN=dist/holo_studio-windows-x64/holo_studio.exe \
+            python3 tests/test_logo_studio.py
+
+      - name: Upload Windows portable build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: holo_studio-windows-x64
+          path: dist/holo_studio-windows-x64.zip

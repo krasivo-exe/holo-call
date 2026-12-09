@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            pkg-config \
+            libgtk-3-dev \
+            librsvg2-bin \
+            ffmpeg
+
+      - name: Build and test
+        run: |
+          make clean
+          make test
+
+      - name: Package Linux x64 bundle
+        run: |
+          mkdir -p dist/holo_studio-linux-x64
+          cp holo_studio holocall.py studio.html README.md dist/holo_studio-linux-x64/
+          cp -r presets dist/holo_studio-linux-x64/
+          tar -C dist -czf dist/holo_studio-linux-x64.tar.gz holo_studio-linux-x64
+
+      - name: Upload Linux release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux-x64
+          path: dist/holo_studio-linux-x64.tar.gz
+
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSYS2 (UCRT64 + GTK3)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-gtk3
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-python
+            make
+            zip
+
+      - name: Build, bundle, and test portable Windows zip
+        run: |
+          bash scripts/build_windows.sh
+          HOLO_STUDIO_BIN=dist/holo_studio-windows-x64/holo_studio.exe \
+            python3 tests/test_logo_studio.py
+
+      - name: Upload Windows release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows-x64
+          path: dist/holo_studio-windows-x64.zip
+
+  publish-release:
+    needs: [build-linux, build-windows]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        working-directory: release-assets
+        run: sha256sum holo_studio-linux-x64.tar.gz holo_studio-windows-x64.zip > SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-assets/holo_studio-linux-x64.tar.gz
+            release-assets/holo_studio-windows-x64.zip
+            release-assets/SHA256SUMS.txt

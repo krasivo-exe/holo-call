@@ -1,0 +1,9 @@
+# Compiled binaries & build outputs
+holo_studio
+holo_studio.exe
+dist/
+*.o
+
+# Python bytecode
+__pycache__/
+*.py[cod]
