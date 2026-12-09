@@ -512,9 +512,25 @@ def strip_ns(tag):
     return tag.split("}", 1)[-1] if "}" in tag else tag
 
 
+def parse_css_classes(root):
+    """Extract simple .class-name { prop: val; } rules from inline <style> elements."""
+    rules = {}
+    for el in root.iter():
+        if strip_ns(el.tag).lower() == "style" and el.text:
+            for sel_block, body in re.findall(r"([^{]+)\{([^}]*)\}", el.text):
+                props = parse_style_dict(body)
+                for sel in sel_block.split(","):
+                    sel = sel.strip()
+                    if sel.startswith("."):
+                        cls = sel[1:].strip()
+                        rules.setdefault(cls, {}).update(props)
+    return rules
+
+
 def convert_svg_file(svg_path, fit_mode="bbox", target_half=88.0, force_mode="auto", strip_backdrop=True):
     tree = ET.parse(svg_path)
     root = tree.getroot()
+    css_classes = parse_css_classes(root)
 
     vb = None
     vb_str = root.attrib.get("viewBox") or root.attrib.get("viewbox")
@@ -533,6 +549,9 @@ def convert_svg_file(svg_path, fit_mode="bbox", target_half=88.0, force_mode="au
 
     def inherit_style(elem, parent_style):
         st = dict(parent_style)
+        for cls in elem.attrib.get("class", "").split():
+            if cls in css_classes:
+                st.update(css_classes[cls])
         for k in ("fill", "stroke", "stroke-width", "opacity", "fill-opacity", "stroke-opacity", "display", "visibility"):
             if k in elem.attrib:
                 st[k] = elem.attrib[k].strip()

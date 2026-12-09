@@ -1,0 +1,338 @@
+{
+  "format": "holocall_icon_pack_v1",
+  "id": "ck_shields",
+  "name": "CK Shields",
+  "description": "Human-made CC0 Crusader Kings-style heraldic shields, banners & ordinaries (Azgaar's Armoria)",
+  "author": "Maxim Haniyeu (Azgaar / Armoria)",
+  "version": "1.0",
+  "order": 122,
+  "default_origin": "human",
+  "license": "CC0 1.0",
+  "source_url": "https://github.com/Azgaar/Armoria",
+  "symbols": [
+    {
+      "id": "ck_shield_heater",
+      "name": "Heater",
+      "fill_path": "M-75.43,-88 L75.43,-88 L75.43,-37.71 C73.71,14.41 45.18,61.95 0,88 C-45.18,61.95 -73.71,14.41 -75.43,-37.71 L-75.43,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_spanish",
+      "name": "Spanish",
+      "fill_path": "M-75.43,-88 L75.43,-88 L75.43,12.57 C75.43,54.23 41.66,88 0,88 C-41.66,88 -75.43,54.23 -75.43,12.57 L-75.43,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_french",
+      "name": "French",
+      "fill_path": "M-72.97,-88 L72.97,-88 L72.97,47.38 C72.97,88 8.76,65.04 0,82.7 C-8.76,65.04 -72.97,88 -72.97,47.38 L-72.97,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_oldfrench",
+      "name": "Old French",
+      "fill_path": "M-75.43,-88 L75.43,-88 L75.43,-12.57 C76.92,34.47 45.58,76.26 0,88 C-45.58,76.26 -76.92,34.47 -75.43,-12.57 L-75.43,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_kite",
+      "name": "Kite",
+      "fill_path": "M0,88 C0,88 33.98,12.63 40.24,-36.32 C40.24,-36.32 41.12,-43.45 41.12,-47.15 C41.12,-69.69 22.72,-88 0,-88 C-22.72,-88 -41.12,-69.69 -41.12,-47.24 C-41.12,-43.63 -40.24,-36.41 -40.24,-36.41 C-33.98,12.63 0,88 0,88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_renaissance",
+      "name": "Renaissance",
+      "fill_path": "M-71.12,-69.51 C-63.16,-53.96 -60.5,-32.53 -60.5,-24.18 C-60.5,2.56 -71.12,14.6 -71.12,32.05 C-71.12,59.93 -47.51,73.87 -33,77.28 C-18.49,80.79 -5.22,77.28 0,88 C5.22,77.28 18.59,80.79 33,77.28 C47.51,73.78 71.12,59.84 71.12,32.05 C71.12,14.6 60.5,2.56 60.5,-24.18 C60.5,-32.53 63.16,-53.86 71.12,-69.41 L52.82,-88 C36.22,-80.98 18.3,-77.28 0,-77.28 C-18.3,-77.28 -36.22,-80.98 -52.82,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_baroque",
+      "name": "Baroque",
+      "fill_path": "M-75.58,-73.92 C-50.44,-85.99 -18.25,-88 -0.15,-88 C17.95,-88 50.13,-85.99 75.28,-73.92 L75.28,-36.71 L72.56,-33.49 C67.63,-28.06 65.92,-23.84 65.82,-17.2 C65.82,-10.66 67.84,-5.53 72.76,0.1 L75.58,3.22 L75.58,13.48 C75.58,31.28 73.37,41.33 67.73,49.58 C62.71,56.92 55.97,60.95 35.25,69.09 C22.58,74.12 14.93,77.94 6.49,83.68 C3.17,85.99 -0.15,88 -0.15,88 C-0.15,88 -2.97,85.69 -6.59,83.27 C-14.63,77.74 -22.28,73.92 -35.35,68.79 C-68.14,55.92 -73.67,48.68 -74.77,16.9 L-75.58,3.52 L-72.26,0.2 C-67.43,-5.03 -65.22,-10.56 -65.22,-17.2 C-65.22,-24.04 -67.03,-28.36 -71.76,-33.39 L-75.58,-36.71 L-75.58,-73.92 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_polish",
+      "name": "Polish",
+      "fill_path": "M0.05,-84.64 C0.05,-84.64 -2.23,-88 -8.77,-88 C-20.31,-88 -27.58,-78.1 -45.57,-75.28 C-45.57,-64.56 -50.02,-53.93 -55.93,-47.02 C-55.93,-47.02 -44.39,-41.57 -44.39,-29.48 C-44.39,-11.22 -63.56,-11.22 -63.56,-11.22 C-63.56,-11.22 -66.83,-4.5 -66.83,9.13 C-66.83,40.3 -45.84,63.83 -29.85,71.1 C-13.86,78.37 -4.68,81.46 0.05,88 C4.77,81.37 13.95,78.28 29.85,71.1 C45.84,63.83 66.83,40.3 66.83,9.13 C66.83,-4.5 63.56,-11.22 63.56,-11.22 C63.56,-11.22 44.39,-11.22 44.39,-29.48 C44.39,-41.57 55.93,-47.02 55.93,-47.02 C50.11,-54.02 45.66,-64.56 45.66,-75.28 C27.67,-78.1 20.49,-88 8.86,-88 C2.32,-88 0.05,-84.64 0.05,-84.64 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_swiss",
+      "name": "Swiss",
+      "fill_path": "M-73.33,-88 C-73.24,-88 -48.69,-79.69 -36.57,-79.69 C-24.35,-79.69 -0.88,-88 0,-88 C0.59,-88 24.35,-79.69 36.47,-79.69 C48.69,-79.69 72.75,-88 73.33,-88 L73.04,-65.9 C71.57,49.18 0,88 0,88 C0,88 -71.87,49.77 -73.14,-65.9 L-73.33,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_hessen",
+      "name": "Hessen",
+      "fill_path": "M66.59,-83.24 C70.4,-78.49 74.21,-70.88 80.86,-64.22 C80.86,-64.22 71.35,-64.22 71.35,-49.95 C71.35,45.19 57.08,83.24 0,88 C-61.84,83.24 -71.35,45.19 -71.35,-49.95 C-71.35,-64.22 -80.86,-64.22 -80.86,-64.22 L-66.59,-83.24 C-66.59,-68.97 -57.08,-88 0,-88 C57.08,-88 66.59,-68.97 66.59,-83.24 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_horsehead",
+      "name": "Horsehead",
+      "fill_path": "M-76.11,-64.22 C-76.11,-7.14 -38.05,11.89 -38.05,30.92 C-38.05,40.43 -41.86,45.19 -38.53,59.46 C-33.3,74.4 -18.08,88 0,88 C18.08,88 33.3,74.4 38.53,59.46 C41.86,45.19 38.05,40.43 38.05,30.92 C38.05,11.89 76.11,-7.14 76.11,-64.22 C40.91,-64.22 45.66,-88 0,-88 C-45.66,-88 -40.91,-64.22 -76.11,-64.22 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_horsehead2",
+      "name": "Horsehead 2",
+      "fill_path": "M-38.9,-88 C-43.76,-68.55 -48.62,-53.97 -72.93,-34.52 C-48.62,-0.49 -38.9,28.69 -43.76,62.72 C-24.31,62.72 -9.72,72.44 0,88 C9.72,72.44 29.17,62.72 43.76,62.72 C38.9,28.69 48.62,-0.49 72.93,-34.52 C55.08,-47.26 42.88,-66.44 38.9,-88 C14.59,-85.08 -14.59,-85.08 -38.9,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_boeotian",
+      "name": "Boeotian",
+      "fill_path": "M48.89,14.67 C44,14.67 39.11,9.78 39.11,0 C39.11,-9.78 44,-14.67 48.89,-14.67 C58.67,-14.67 55.73,-4.89 63.56,-4.89 C73.33,-4.89 63.56,-34.22 63.56,-34.22 C53.78,-58.67 34.22,-88 0,-88 C-34.22,-88 -53.78,-58.67 -63.56,-34.22 C-63.56,-34.22 -73.33,-4.89 -63.56,-4.89 C-55.73,-4.89 -58.67,-14.67 -48.89,-14.67 C-44,-14.67 -39.11,-9.78 -39.11,0 C-39.11,9.78 -44,14.67 -48.89,14.67 C-58.67,14.67 -55.73,4.89 -63.56,4.89 C-73.33,4.89 -63.56,34.22 -63.56,34.22 C-53.78,58.67 -34.22,88 0,88 C34.22,88 53.78,58.67 63.56,34.22 C63.56,34.22 73.33,4.89 63.56,4.89 C55.73,4.89 58.67,14.67 48.89,14.67 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_roman",
+      "name": "Roman",
+      "fill_path": "M58.67,68.44 C19.56,88 -19.56,88 -58.67,68.44 L-58.67,-68.44 C-19.56,-88 19.56,-88 58.67,-68.44 L58.67,68.44 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_pavise",
+      "name": "Pavise",
+      "fill_path": "M-4.95,-85.82 L-57.28,-57.04 C-60.52,-55.23 -62.41,-51.71 -62.13,-48.01 L-51.49,78.5 C-51.11,83.44 -47.97,88 -42.94,88 L42.54,88 C47.58,88 51.66,83.44 52.04,78.5 L62.11,-48.01 C62.41,-51.69 60.56,-55.21 57.36,-57.04 L4.55,-85.82 C0.56,-88 -1.34,-88 -4.95,-85.82 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_targe",
+      "name": "Targe",
+      "fill_path": "M-58.4,-40 C-46.4,-40 33.6,-88 65.6,-48 C61.6,-40 53.6,-36 57.6,-8 C61.6,28 65.6,48 49.6,64 C25.6,88 -14.4,88 -34.4,72 C-54.4,52 -50.4,36 -46.4,0 C-34.4,8 -22.4,0 -22.4,-12 C-22.4,-28 -34.4,-32 -42.4,-28 C-50.4,-24 -52.8,-16 -50.4,-12 C-56,-9.6 -58.4,-12 -63.2,-12 C-65.6,-20 -58.4,-32 -58.4,-40 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_targe2",
+      "name": "Targe 2",
+      "fill_path": "M-12.67,-59.05 C-6.95,-59.97 5.31,-88 74.09,-77.67 C45.9,-46.66 54.12,-15.57 63.76,9.91 C82.38,73.98 25.8,87.99 2.1,87.99 C-21.59,88 -82.38,67.02 -60.61,8.89 C-56.11,-3.11 -61.53,-6.69 -61.53,-12.59 C-57.7,-12.9 -37.75,-9.3 -38.02,-24.39 C-38.3,-40.12 -51.2,-44.58 -66.23,-37.85 C-66.23,-41.35 -53.42,-82.56 -12.67,-59.05 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_wedged",
+      "name": "Wedged",
+      "fill_path": "M-46.72,-88 L47.01,-88 C50.03,-75.65 57.42,-67.68 72.78,-67.77 C74.34,-14.59 64.23,33.84 0.73,88 C-54.21,43.47 -74.34,-6.51 -72.1,-67.87 C-60.53,-68.65 -50.71,-72.73 -46.72,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_embowed",
+      "name": "Embowed",
+      "fill_path": "M-66.58,-67.36 C-24.59,-88 24.59,-88 66.58,-67.36 L66.58,-22.97 C65.06,23.04 39.88,65.01 0,88 C-39.88,65.01 -65.06,23.04 -66.58,-22.97 L-66.58,-67.36 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_vesicapiscis",
+      "name": "Vesica Piscis",
+      "fill_path": "M0,-88 C-31.77,-70.05 -51.92,-36.52 -51.92,0 C-51.92,36.52 -31.77,70.05 0,88 C31.77,70.05 51.92,36.52 51.92,0 C51.92,-36.52 31.77,-70.05 0,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_banner",
+      "name": "Banner",
+      "fill_path": "M-77.65,-88 L-77.65,88 L-51.76,46.59 L-25.88,88 L0,46.59 L25.88,88 L51.76,46.59 L77.65,88 L77.65,-88 L-77.65,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_gonfalon",
+      "name": "Gonfalon",
+      "fill_path": "M-75.43,-88 L-75.43,37.71 L0,88 L75.43,37.71 L75.43,-88 L-75.43,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_dovetail",
+      "name": "Dovetail",
+      "fill_path": "M-75.43,-88 L-75.43,88 L0,47.77 L75.43,88 L75.43,-88 L-75.43,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_pennon",
+      "name": "Pennon",
+      "fill_path": "M-88,-55.58 L88,0 L-88,55.58 L-88,-55.58 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_guidon",
+      "name": "Guidon",
+      "fill_path": "M-88,-55.58 L88,-55.58 L27.79,0 L88,55.58 L-88,55.58 L-88,-55.58 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_flag",
+      "name": "Flag",
+      "fill_path": "M-88,-58.67 L88,-58.67 L88,58.67 L-88,58.67 L-88,-58.67 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_pennant",
+      "name": "Pennant",
+      "fill_path": "M-71.35,-88 L0,88 L71.35,-88 L-71.35,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_fantasy1",
+      "name": "Fantasy 1",
+      "fill_path": "M0,-88 C-13.54,-65.44 -54.15,-60.92 -76.72,-56.41 C-40.62,-24.82 -58.67,24.82 -40.62,47.38 C-27.08,69.95 -4.51,74.46 0,88 C4.51,74.46 27.08,69.95 40.62,47.38 C58.67,24.82 40.62,-24.82 76.72,-56.41 C54.15,-60.92 13.54,-65.44 0,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_fantasy2",
+      "name": "Fantasy 2",
+      "fill_path": "M50.01,-84.15 C50.01,-84.15 24.04,-70.69 0,-88 C-24.04,-70.69 -50.01,-84.15 -50.01,-84.15 C-48.09,-61.07 -67.32,-51.45 -67.32,-32.22 C-38.47,-32.22 -38.47,6.25 -65.4,11.06 C-62.51,49.53 -14.43,59.15 0,88 C14.43,59.15 62.51,49.53 65.4,11.06 C38.47,6.25 38.47,-32.22 67.32,-32.22 C67.32,-51.45 48.09,-61.07 50.01,-84.15 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_fantasy3",
+      "name": "Fantasy 3",
+      "fill_path": "M58.96,-29.04 C57.2,-88 -57.2,-88 -58.96,-29.04 C-30.8,-35.2 -35.2,17.6 -61.6,8.8 C-66,48.4 -8.8,66 0,88 C8.8,66 66,46.19 61.6,8.8 C35.2,17.6 30.8,-35.2 58.96,-29.04 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_fantasy4",
+      "name": "Fantasy 4",
+      "fill_path": "M-2.76,-88 C-44.23,-52.06 -70.03,-71.41 -82.93,-60.36 C-61.74,-14.28 -80.17,49.3 -37.78,77.86 C-24.88,86.16 -11.98,88 -2.76,88 C6.45,88 22.12,84.31 32.25,77.86 C82.93,41.93 54.37,-21.65 77.4,-60.36 C64.5,-71.41 35.94,-53.91 -2.76,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_fantasy5",
+      "name": "Fantasy 5",
+      "fill_path": "M-0.44,-88 C-22.44,-66 -62.04,-66 -62.04,-66 C-62.04,-5.28 -44.44,61.6 -0.44,88 C43.56,61.6 62.04,-5.28 61.16,-66 C61.16,-66 21.56,-66 -0.44,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_gondor",
+      "name": "Gondor",
+      "fill_path": "M0,88 C13.89,74.11 35.2,55.58 41.68,32.42 L46.32,32.42 L46.32,-69.47 L41.68,-69.47 C30.57,-88 -30.57,-88 -41.68,-69.47 L-46.32,-69.47 L-46.32,32.42 L-41.68,32.42 C-35.2,55.58 -13.89,74.11 0,88 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_noldor",
+      "name": "Noldor",
+      "fill_path": "M-39.6,-22 L-37.84,-22 C-35.2,-44 -4.4,-30.8 -35.2,-4.4 C-22,39.6 -8.8,61.6 0,88 C8.8,61.6 22,39.6 35.2,-4.4 C4.4,-30.8 35.2,-44 37.84,-22 L39.6,-22 C44,-61.6 8.8,-70.4 0,-88 C-8.8,-70.4 -44,-61.6 -39.6,-22 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_erebor",
+      "name": "Erebor",
+      "fill_path": "M-73.33,34.22 L-73.33,-39.11 L-51.82,-51.82 L-36.18,-88 L37.16,-88 L51.82,-51.82 L73.33,-39.11 L73.33,34.22 L51.82,51.82 L36.18,88 L-36.18,88 L-51.82,51.82 L-73.33,34.22 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    },
+    {
+      "id": "ck_shield_ironhills",
+      "name": "Iron Hills",
+      "fill_path": "M-66.59,-78.49 L-9.51,-88 L0,-78.49 L9.51,-88 L66.59,-78.49 L61.84,40.43 L0,88 L-61.84,40.43 L-66.59,-78.49 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false,
+      "origin": "human"
+    }
+  ]
+}
