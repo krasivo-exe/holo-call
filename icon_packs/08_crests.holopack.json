@@ -1,0 +1,171 @@
+{
+  "format": "holocall_icon_pack_v1",
+  "id": "crests",
+  "name": "Crests",
+  "description": "European heraldic crests, shields, eagles, lions, and fleurs-de-lis",
+  "author": "Holocall Studio",
+  "version": "1.0",
+  "order": 80,
+  "symbols": [
+    {
+      "id": "herald_heater",
+      "name": "Heater Shield",
+      "fill_path": "M-78,-88 L78,-88 L78,-12 C78,44 38,76 0,92 C-38,76 -78,44 -78,-12 Z M-62,-72 L62,-72 L62,-14 C62,32 30,58 0,72 C-30,58 -62,32 -62,-14 Z",
+      "stroke_path": null,
+      "default_stroke": 5.5,
+      "default_outline": false
+    },
+    {
+      "id": "herald_scroll",
+      "name": "Motto Ribbon",
+      "fill_path": "M-60,-22 Q0,-46 60,-22 L60,26 Q0,2 -60,26 Z M-92,4 L-60,-6 L-60,36 L-92,48 L-78,24 Z M92,4 L60,-6 L60,36 L92,48 L78,24 Z",
+      "stroke_path": "M-60,26 L-50,36 M60,26 L50,36",
+      "default_stroke": 4.5,
+      "default_outline": false
+    },
+    {
+      "id": "herald_helm",
+      "name": "Knight's Helm",
+      "fill_path": "M0,-90 C44,-90 66,-60 66,-20 L74,2 L60,18 L64,58 L84,78 L84,90 L-84,90 L-84,78 L-64,58 L-60,18 L-74,2 L-66,-20 C-66,-60 -44,-90 0,-90 Z M-48,-14 L48,-14 L42,-2 L-42,-2 Z M-34,14 L-12,14 L-12,24 L-34,24 Z M12,14 L34,14 L34,24 L12,24 Z M-28,34 L-10,34 L-10,44 L-28,44 Z M10,34 L28,34 L28,44 L10,44 Z",
+      "stroke_path": "M0,-90 L0,62",
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "herald_torse",
+      "name": "Crest Torse",
+      "fill_path": "M-88,-16 L-54,-24 L-38,16 L-72,24 Z M-46,-24 L-12,-24 L4,16 L-30,24 Z M-4,-24 L30,-24 L46,16 L12,24 Z M38,-24 L72,-16 L88,24 L54,16 Z",
+      "stroke_path": null,
+      "default_stroke": 4.5,
+      "default_outline": false
+    },
+    {
+      "id": "herald_fleur",
+      "name": "Fleur-de-Lis",
+      "fill_path": "M0,-94 C22,-66 26,-32 14,10 L-14,10 C-26,-32 -22,-66 0,-94 Z M-16,8 C-26,-34 -64,-54 -84,-24 C-92,-10 -80,14 -58,8 C-68,-4 -56,-20 -42,-10 C-32,-2 -28,10 -24,18 Z M16,8 C26,-34 64,-54 84,-24 C92,-10 80,14 58,8 C68,-4 56,-20 42,-10 C32,-2 28,10 24,18 Z M-48,18 L48,18 L48,34 L-48,34 Z M-12,38 L12,38 L22,68 L0,92 L-22,68 Z M-20,38 L-48,38 C-50,58 -36,74 -20,76 C-28,62 -26,50 -20,38 Z M20,38 L48,38 C50,58 36,74 20,76 C28,62 26,50 20,38 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "herald_lion",
+      "name": "Lion Rampant",
+      "fill_path": "M-6,-90 C12,-92 26,-82 32,-68 L48,-62 L32,-52 L44,-44 L22,-42 L18,-26 L58,-34 L72,-20 L52,-12 L22,-6 L34,14 L64,12 L72,26 L44,30 L22,18 L20,46 L56,74 L44,90 L10,64 L-6,68 L-26,90 L-44,82 L-22,50 L-26,20 C-54,22 -74,4 -78,-22 C-82,-48 -64,-74 -40,-76 C-34,-76 -30,-70 -36,-64 C-54,-58 -62,-36 -56,-14 C-50,2 -38,6 -26,2 L-30,-24 L-58,-30 L-66,-44 L-40,-44 L-22,-40 L-30,-56 L-20,-62 L-26,-74 L-12,-76 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "herald_eagle",
+      "name": "Heraldic Eagle",
+      "fill_path": "M-8,-88 L12,-88 L22,-76 L10,-66 L14,-44 L86,-66 L94,-46 L38,-22 L88,-24 L84,-4 L32,6 L76,16 L66,34 L22,22 L30,52 L52,72 L36,84 L18,64 L12,88 L0,76 L-12,88 L-18,64 L-36,84 L-52,72 L-30,52 L-22,22 L-66,34 L-76,16 L-32,6 L-84,-4 L-88,-24 L-38,-22 L-94,-46 L-86,-66 L-14,-44 L-12,-66 L-24,-74 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "herald_double_eagle",
+      "name": "Double Eagle",
+      "fill_path": "M-36,-88 L-18,-88 L-12,-74 L-16,-48 L0,-36 L16,-48 L12,-74 L18,-88 L36,-88 L46,-74 L30,-66 L26,-42 L88,-60 L94,-40 L38,-18 L86,-16 L80,4 L30,10 L70,22 L60,38 L22,26 L28,54 L46,74 L32,86 L16,66 L8,88 L0,76 L-8,88 L-16,66 L-32,86 L-46,74 L-28,54 L-22,26 L-60,38 L-70,22 L-30,10 L-80,4 L-86,-16 L-38,-18 L-94,-40 L-88,-60 L-26,-42 L-30,-66 L-46,-74 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "herald_griffin",
+      "name": "Heraldic Griffin",
+      "fill_path": "M2,-88 L18,-74 L48,-66 L26,-54 L36,-46 L16,-44 L14,-24 L56,-34 L70,-20 L44,-12 L20,-6 L48,14 L60,28 L34,30 L16,16 L22,50 L54,78 L38,90 L8,62 L-10,66 L-28,90 L-46,82 L-22,48 L-26,18 C-48,16 -64,2 -68,-14 L-88,-8 L-48,-24 L-90,-38 L-42,-36 L-82,-64 L-34,-48 L-58,-82 L-20,-54 L-12,-76 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "herald_cross_pattee",
+      "name": "Cross Patt\u00e9e",
+      "fill_path": "M-46,-88 L46,-88 C28,-54 22,-28 22,-22 C28,-22 54,-28 88,-46 L88,46 C54,28 28,22 22,22 C22,28 28,54 46,88 L-46,88 C-28,54 -22,28 -22,22 C-28,22 -54,28 -88,46 L-88,-46 C-54,-28 -28,-22 -22,-22 C-22,-28 -28,-54 -46,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "herald_maltese",
+      "name": "Maltese Cross",
+      "fill_path": "M0,-6 L-44,-88 L0,-64 L44,-88 Z M6,0 L88,-44 L64,0 L88,44 Z M0,6 L44,88 L0,64 L-44,88 Z M-6,0 L-88,44 L-64,0 L-88,-44 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "herald_laurel",
+      "name": "Laurel Wreath",
+      "fill_path": "M-54,-66 C-76,-48 -84,-16 -80,18 C-74,52 -46,78 -8,86 L-4,72 C-34,64 -58,42 -62,14 C-66,-14 -58,-40 -42,-56 Z M54,-66 C76,-48 84,-16 80,18 C74,52 46,78 8,86 L4,72 C34,64 58,42 62,14 C66,-14 58,-40 42,-56 Z M-62,-44 L-88,-54 L-76,-28 Z M-76,-12 L-96,-14 L-80,10 Z M-74,24 L-92,34 L-68,46 Z M-54,54 L-64,74 L-38,72 Z M-50,-32 L-34,-46 L-44,-16 Z M-60,0 L-44,-6 L-56,20 Z M-50,34 L-34,32 L-42,54 Z M62,-44 L88,-54 L76,-28 Z M76,-12 L96,-14 L80,10 Z M74,24 L92,34 L68,46 Z M54,54 L64,74 L38,72 Z M50,-32 L34,-46 L44,-16 Z M60,0 L44,-6 L56,20 Z M50,34 L34,32 L42,54 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "herald_swords",
+      "name": "Crossed Swords",
+      "fill_path": "M-84,-86 L-60,-78 L46,28 L66,8 L76,18 L56,38 L86,68 L70,84 L40,54 L20,74 L10,64 L30,44 L-76,-62 Z M84,-86 L76,-62 L-30,44 L-10,64 L-20,74 L-40,54 L-70,84 L-86,68 L-56,38 L-76,18 L-66,8 L-46,28 L60,-78 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "herald_halberd",
+      "name": "Battle Halberd",
+      "fill_path": "M0,-94 L12,-50 L6,-50 L6,92 L-6,92 L-6,-50 L-12,-50 Z M6,-46 C44,-46 72,-28 80,-4 C64,-8 52,4 58,20 C40,14 22,12 6,16 Z M-6,-32 L-54,-40 L-30,-8 L-6,-10 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "herald_tower",
+      "name": "Castle Tower",
+      "fill_path": "M-66,-86 L-40,-86 L-40,-62 L-16,-62 L-16,-86 L16,-86 L16,-62 L40,-62 L40,-86 L66,-86 L66,-40 L50,-24 L58,64 L74,76 L74,88 L-74,88 L-74,76 L-58,64 L-50,-24 L-66,-40 Z M-20,88 L-20,38 C-20,20 20,20 20,38 L20,88 Z M-26,-16 L-12,-16 L-12,8 L-26,8 Z M12,-16 L26,-16 L26,8 L12,8 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "herald_coronet",
+      "name": "Ducal Coronet",
+      "fill_path": "M-84,48 L-88,-22 L-54,10 L-44,-40 L-16,6 L0,-54 L16,6 L44,-40 L54,10 L88,-22 L84,48 Z M-80,58 L80,58 L80,82 L-80,82 Z M-56,66 L-42,66 L-42,74 L-56,74 Z M-7,66 L7,66 L7,74 L-7,74 Z M42,66 L56,66 L56,74 L42,74 Z M0,-76 C6,-76 11,-71 11,-65 C11,-59 6,-54 0,-54 C-6,-54 -11,-59 -11,-65 C-11,-71 -6,-76 0,-76 Z M-46,-62 C-40,-62 -35,-57 -35,-51 C-35,-45 -40,-40 -46,-40 C-52,-40 -57,-45 -57,-51 C-57,-57 -52,-62 -46,-62 Z M46,-62 C52,-62 57,-57 57,-51 C57,-45 52,-40 46,-40 C40,-40 35,-45 35,-51 C35,-57 40,-62 46,-62 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "herald_sun",
+      "name": "Sun in Splendour",
+      "fill_path": "M0,-38 C21,-38 38,-21 38,0 C38,21 21,38 0,38 C-21,38 -38,21 -38,0 C-38,-21 -21,-38 0,-38 Z M-9,-44 L0,-94 L9,-44 Z M-9,44 L0,94 L9,44 Z M-44,-9 L-94,0 L-44,9 Z M44,-9 L94,0 L44,9 Z M26,-36 L68,-68 L36,-26 Z M-26,-36 L-68,-68 L-36,-26 Z M26,36 L68,68 L36,26 Z M-26,36 L-68,68 L-36,26 Z M14,-42 L36,-86 L24,-38 Z M-14,-42 L-36,-86 L-24,-38 Z M14,42 L36,86 L24,38 Z M-14,42 L-36,86 L-24,38 Z",
+      "stroke_path": null,
+      "default_stroke": 4.5,
+      "default_outline": false
+    },
+    {
+      "id": "herald_key",
+      "name": "Heraldic Key",
+      "fill_path": "M0,-88 C24,-88 40,-72 40,-52 C40,-34 26,-20 10,-16 L10,88 L-10,88 L-10,-16 C-26,-20 -40,-34 -40,-52 C-40,-72 -24,-88 0,-88 Z M0,-70 C12,-70 20,-62 20,-52 C20,-42 12,-34 0,-34 C-12,-34 -20,-42 -20,-52 C-20,-62 -12,-70 0,-70 Z M10,44 L48,44 L48,58 L28,58 L28,68 L48,68 L48,84 L10,84 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "herald_anchor",
+      "name": "Naval Anchor",
+      "fill_path": "M0,-88 C13,-88 22,-79 22,-66 C22,-55 15,-47 8,-44 L8,58 C34,54 56,36 66,14 L52,14 L78,-12 L84,26 L74,20 C62,56 34,82 0,88 C-34,82 -62,56 -74,20 L-84,26 L-78,-12 L-52,14 L-66,14 C-56,36 -34,54 -8,58 L-8,-44 C-15,-47 -22,-55 -22,-66 C-22,-79 -13,-88 0,-88 Z M0,-76 C6,-76 10,-72 10,-66 C10,-60 6,-56 0,-56 C-6,-56 -10,-60 -10,-66 C-10,-72 -6,-76 0,-76 Z M-48,-36 L48,-36 L48,-22 L-48,-22 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "herald_stag",
+      "name": "Heraldic Stag",
+      "fill_path": "M-20,-18 L20,-18 L28,16 L18,68 L0,88 L-18,68 L-28,16 Z M-28,6 L-64,-8 L-52,18 L-26,20 Z M28,6 L64,-8 L52,18 L26,20 Z M-14,18 L-6,24 L-14,30 Z M14,18 L6,24 L14,30 Z",
+      "stroke_path": "M-14,-18 C-34,-40 -52,-60 -78,-84 M-34,-42 L-30,-80 M-52,-60 L-84,-52 M-42,-50 L-58,-88 M14,-18 C34,-40 52,-60 78,-84 M34,-42 L30,-80 M52,-60 L84,-52 M42,-50 L58,-88",
+      "default_stroke": 7.5,
+      "default_outline": false
+    }
+  ]
+}

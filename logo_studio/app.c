@@ -35,6 +35,7 @@ typedef enum {
 
 typedef struct {
     GtkWidget *window;
+    GtkWidget *sym_notebook;
     GtkWidget *canvas_area;
     GtkWidget *preview_area;
     GtkWidget *canvas_frame;
@@ -112,6 +113,7 @@ typedef struct {
     /* Preset paths discovered in ./presets */
     char preset_paths[32][512];
     int preset_count;
+    char argv0[1024];
 } App;
 
 /* Forward declarations */
@@ -121,6 +123,12 @@ static void sync_layer_inspector(App *app);
 static void sync_holo_inspector(App *app);
 static void mark_project_changed(App *app, int push_history);
 static void set_status(App *app, const char *fmt, ...);
+static char *run_file_dialog(App *app, const char *title, GtkFileChooserAction action,
+                             const char *default_name, const char *filter_name, const char *pattern);
+static void rebuild_symbol_palette(App *app, const char *focus_pack_id);
+static void action_import_icon_pack(App *app, GtkWindow *parent_win);
+static void action_export_icon_pack(App *app, const char *pack_id, GtkWindow *parent_win);
+static void open_pack_manager_dialog(App *app);
 
 /* ============================================================================
  * Utility helpers
@@ -655,7 +663,10 @@ static void move_selected_layer(App *app, int delta) {
  * ========================================================================== */
 
 static gboolean on_symbol_thumb_draw(GtkWidget *w, cairo_t *cr, gpointer userdata) {
-    const SymbolDef *sym = (const SymbolDef *)userdata;
+    (void)userdata;
+    const char *sym_id = (const char *)g_object_get_data(G_OBJECT(w), "sym-id");
+    const SymbolDef *sym = symbols_find(sym_id);
+    if (!sym) return FALSE;
     int aw = gtk_widget_get_allocated_width(w);
     int ah = gtk_widget_get_allocated_height(w);
     cairo_save(cr);
@@ -670,18 +681,46 @@ static gboolean on_symbol_thumb_draw(GtkWidget *w, cairo_t *cr, gpointer userdat
 
 static void on_symbol_btn_clicked(GtkButton *btn, gpointer userdata) {
     App *app = (App *)userdata;
-    const SymbolDef *sym = (const SymbolDef *)g_object_get_data(G_OBJECT(btn), "sym");
+    const char *sym_id = (const char *)g_object_get_data(G_OBJECT(btn), "sym-id");
+    const SymbolDef *sym = symbols_find(sym_id);
     if (sym) add_symbol_layer(app, sym->id, sym->name);
 }
 
-static GtkWidget *build_symbol_palette(App *app) {
-    GtkWidget *nb = gtk_notebook_new();
-    gtk_notebook_set_scrollable(GTK_NOTEBOOK(nb), TRUE);
+static const char *get_active_pack_id(App *app) {
+    if (!app || !app->sym_notebook) return NULL;
+    int page = gtk_notebook_get_current_page(GTK_NOTEBOOK(app->sym_notebook));
+    if (page < 0) return NULL;
+    GtkWidget *child = gtk_notebook_get_nth_page(GTK_NOTEBOOK(app->sym_notebook), page);
+    if (!child) return NULL;
+    return (const char *)g_object_get_data(G_OBJECT(child), "pack-id");
+}
 
-    for (int cat = 0; cat < SYM_CAT_COUNT; cat++) {
+static void rebuild_symbol_palette(App *app, const char *focus_pack_id) {
+    if (!app || !app->sym_notebook) return;
+
+    char prev_pack[128] = "";
+    if (!focus_pack_id) {
+        const char *cur = get_active_pack_id(app);
+        if (cur) snprintf(prev_pack, sizeof(prev_pack), "%s", cur);
+    }
+    const char *want_pack = focus_pack_id ? focus_pack_id : (prev_pack[0] ? prev_pack : NULL);
+
+    while (gtk_notebook_get_n_pages(GTK_NOTEBOOK(app->sym_notebook)) > 0) {
+        gtk_notebook_remove_page(GTK_NOTEBOOK(app->sym_notebook), -1);
+    }
+
+    int target_page = 0;
+    int added_pages = 0;
+    int npacks = icon_packs_count();
+    for (int p = 0; p < npacks; p++) {
+        const IconPack *pack = icon_packs_get(p);
+        if (!pack || !pack->enabled) continue;
+
         GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
         gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
                                        GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+        g_object_set_data_full(G_OBJECT(scroll), "pack-id", g_strdup(pack->id), g_free);
+
         GtkWidget *flow = gtk_flow_box_new();
         gtk_flow_box_set_selection_mode(GTK_FLOW_BOX(flow), GTK_SELECTION_NONE);
         gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(flow), 4);
@@ -690,11 +729,8 @@ static GtkWidget *build_symbol_palette(App *app) {
         gtk_flow_box_set_row_spacing(GTK_FLOW_BOX(flow), 4);
         gtk_container_set_border_width(GTK_CONTAINER(flow), 6);
 
-        int n = symbols_count();
-        for (int i = 0; i < n; i++) {
-            const SymbolDef *sym = symbols_get(i);
-            if ((int)sym->category != cat) continue;
-
+        for (int i = 0; i < pack->symbol_count; i++) {
+            const SymbolDef *sym = &pack->symbols[i];
             GtkWidget *btn = gtk_button_new();
             gtk_widget_set_tooltip_text(btn, sym->name);
             gtk_style_context_add_class(gtk_widget_get_style_context(btn), "sym-btn");
@@ -702,7 +738,8 @@ static GtkWidget *build_symbol_palette(App *app) {
             GtkWidget *vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
             GtkWidget *da = gtk_drawing_area_new();
             gtk_widget_set_size_request(da, 44, 38);
-            g_signal_connect(da, "draw", G_CALLBACK(on_symbol_thumb_draw), (gpointer)sym);
+            g_object_set_data_full(G_OBJECT(da), "sym-id", g_strdup(sym->id), g_free);
+            g_signal_connect(da, "draw", G_CALLBACK(on_symbol_thumb_draw), NULL);
 
             GtkWidget *lbl = gtk_label_new(sym->name);
             gtk_label_set_ellipsize(GTK_LABEL(lbl), PANGO_ELLIPSIZE_END);
@@ -713,15 +750,91 @@ static GtkWidget *build_symbol_palette(App *app) {
             gtk_box_pack_start(GTK_BOX(vbox), lbl, FALSE, FALSE, 0);
             gtk_container_add(GTK_CONTAINER(btn), vbox);
 
-            g_object_set_data(G_OBJECT(btn), "sym", (gpointer)sym);
+            g_object_set_data_full(G_OBJECT(btn), "sym-id", g_strdup(sym->id), g_free);
             g_signal_connect(btn, "clicked", G_CALLBACK(on_symbol_btn_clicked), app);
             gtk_container_add(GTK_CONTAINER(flow), btn);
         }
+
         gtk_container_add(GTK_CONTAINER(scroll), flow);
-        gtk_notebook_append_page(GTK_NOTEBOOK(nb), scroll,
-                                 gtk_label_new(symbols_category_name((SymbolCategory)cat)));
+
+        GtkWidget *tab_lbl = gtk_label_new(pack->name);
+        char tip[512];
+        snprintf(tip, sizeof(tip), "%s (%d icons)%s%s%s",
+                 pack->name, pack->symbol_count,
+                 (pack->description && pack->description[0]) ? "\n" : "",
+                 (pack->description && pack->description[0]) ? pack->description : "",
+                 pack->builtin ? "\n[Built-in pack]" : "\n[Custom imported pack]");
+        gtk_widget_set_tooltip_text(tab_lbl, tip);
+
+        gtk_notebook_append_page(GTK_NOTEBOOK(app->sym_notebook), scroll, tab_lbl);
+        if (want_pack && strcmp(pack->id, want_pack) == 0) {
+            target_page = added_pages;
+        }
+        added_pages++;
     }
-    return nb;
+
+    if (added_pages == 0) {
+        GtkWidget *empty = gtk_label_new("No icon packs enabled.\nClick Import… or Manage… above.");
+        gtk_label_set_justify(GTK_LABEL(empty), GTK_JUSTIFY_CENTER);
+        gtk_notebook_append_page(GTK_NOTEBOOK(app->sym_notebook), empty, gtk_label_new("Empty"));
+    }
+
+    gtk_widget_show_all(app->sym_notebook);
+    gtk_notebook_set_current_page(GTK_NOTEBOOK(app->sym_notebook), target_page);
+}
+
+static void on_btn_import_pack(GtkButton *b, gpointer userdata) {
+    (void)b;
+    App *app = (App *)userdata;
+    action_import_icon_pack(app, GTK_WINDOW(app->window));
+}
+
+static void on_btn_export_active_pack(GtkButton *b, gpointer userdata) {
+    (void)b;
+    App *app = (App *)userdata;
+    const char *pid = get_active_pack_id(app);
+    if (!pid) {
+        set_status(app, "No active icon pack selected to export");
+        return;
+    }
+    action_export_icon_pack(app, pid, GTK_WINDOW(app->window));
+}
+
+static void on_btn_manage_packs(GtkButton *b, gpointer userdata) {
+    (void)b;
+    open_pack_manager_dialog((App *)userdata);
+}
+
+static GtkWidget *build_symbol_palette(App *app) {
+    GtkWidget *vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+
+    GtkWidget *hdr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+    gtk_container_set_border_width(GTK_CONTAINER(hdr), 4);
+    GtkWidget *lbl = gtk_label_new("ICON PACKS");
+    gtk_label_set_xalign(GTK_LABEL(lbl), 0.0f);
+    gtk_style_context_add_class(gtk_widget_get_style_context(lbl), "section-hdr");
+
+    GtkWidget *b_imp = gtk_button_new_with_label("Import…");
+    GtkWidget *b_exp = gtk_button_new_with_label("Export…");
+    GtkWidget *b_mgr = gtk_button_new_with_label("Packs…");
+    gtk_widget_set_tooltip_text(b_imp, "Import a modular icon pack (.holopack.json)");
+    gtk_widget_set_tooltip_text(b_exp, "Export the active icon pack tab to .holopack.json");
+    gtk_widget_set_tooltip_text(b_mgr, "Manage installed icon packs (enable, export, remove, reload)");
+    g_signal_connect(b_imp, "clicked", G_CALLBACK(on_btn_import_pack), app);
+    g_signal_connect(b_exp, "clicked", G_CALLBACK(on_btn_export_active_pack), app);
+    g_signal_connect(b_mgr, "clicked", G_CALLBACK(on_btn_manage_packs), app);
+
+    gtk_box_pack_start(GTK_BOX(hdr), lbl, TRUE, TRUE, 2);
+    gtk_box_pack_start(GTK_BOX(hdr), b_imp, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(hdr), b_exp, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(hdr), b_mgr, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(vb), hdr, FALSE, FALSE, 0);
+
+    app->sym_notebook = gtk_notebook_new();
+    gtk_notebook_set_scrollable(GTK_NOTEBOOK(app->sym_notebook), TRUE);
+    rebuild_symbol_palette(app, NULL);
+    gtk_box_pack_start(GTK_BOX(vb), app->sym_notebook, TRUE, TRUE, 0);
+    return vb;
 }
 
 static gboolean on_layer_thumb_draw(GtkWidget *w, cairo_t *cr, gpointer userdata) {
@@ -1174,6 +1287,265 @@ static void on_export_raw_svg(GtkButton *b, gpointer userdata) {
         set_status(app, "Raw SVG export failed: %s", err);
     }
     g_free(path);
+}
+
+/* ============================================================================
+ * Modular Icon Pack Import / Export & Pack Manager Dialog
+ * ========================================================================== */
+
+static char *run_file_dialog_for_parent(GtkWindow *parent, const char *title,
+                                        GtkFileChooserAction action,
+                                        const char *default_name,
+                                        const char *filter_name, const char *pattern) {
+    GtkWidget *dlg = gtk_file_chooser_dialog_new(
+        title, parent, action,
+        "_Cancel", GTK_RESPONSE_CANCEL,
+        action == GTK_FILE_CHOOSER_ACTION_SAVE ? "_Save" : "_Open", GTK_RESPONSE_ACCEPT,
+        NULL);
+    if (action == GTK_FILE_CHOOSER_ACTION_SAVE) {
+        gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(dlg), TRUE);
+        if (default_name) gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(dlg), default_name);
+    }
+    if (pattern) {
+        GtkFileFilter *flt = gtk_file_filter_new();
+        gtk_file_filter_set_name(flt, filter_name);
+        gtk_file_filter_add_pattern(flt, pattern);
+        gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dlg), flt);
+
+        GtkFileFilter *all = gtk_file_filter_new();
+        gtk_file_filter_set_name(all, "All Files");
+        gtk_file_filter_add_pattern(all, "*");
+        gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dlg), all);
+    }
+
+    char *out = NULL;
+    if (gtk_dialog_run(GTK_DIALOG(dlg)) == GTK_RESPONSE_ACCEPT) {
+        out = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dlg));
+    }
+    gtk_widget_destroy(dlg);
+    return out;
+}
+
+static void action_import_icon_pack(App *app, GtkWindow *parent_win) {
+    GtkWindow *win = parent_win ? parent_win : GTK_WINDOW(app->window);
+    char *path = run_file_dialog_for_parent(
+        win, "Import Modular Icon Pack", GTK_FILE_CHOOSER_ACTION_OPEN,
+        NULL, "Holocall Icon Pack (*.holopack.json)", "*.json");
+    if (!path) return;
+
+    char pack_id[128] = "";
+    char err[256] = "";
+    if (icon_pack_import_file(path, 1, pack_id, sizeof(pack_id), err, sizeof(err))) {
+        const IconPack *p = icon_packs_find(pack_id);
+        rebuild_symbol_palette(app, pack_id);
+        set_status(app, "Imported icon pack '%s' (%d icons) from %s",
+                   p ? p->name : pack_id, p ? p->symbol_count : 0, path);
+    } else {
+        set_status(app, "Pack import failed: %s", err);
+        GtkWidget *md = gtk_message_dialog_new(
+            win, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE,
+            "Failed to import icon pack:\n%s", err);
+        gtk_dialog_run(GTK_DIALOG(md));
+        gtk_widget_destroy(md);
+    }
+    g_free(path);
+}
+
+static void action_export_icon_pack(App *app, const char *pack_id, GtkWindow *parent_win) {
+    const IconPack *pack = icon_packs_find(pack_id);
+    if (!pack) {
+        set_status(app, "Icon pack not found: %s", pack_id ? pack_id : "(none)");
+        return;
+    }
+    char defname[160];
+    snprintf(defname, sizeof(defname), "%s.holopack.json", pack->id);
+    GtkWindow *win = parent_win ? parent_win : GTK_WINDOW(app->window);
+    char *path = run_file_dialog_for_parent(
+        win, "Export Icon Pack", GTK_FILE_CHOOSER_ACTION_SAVE,
+        defname, "Holocall Icon Pack (*.holopack.json)", "*.json");
+    if (!path) return;
+
+    char err[256] = "";
+    if (icon_pack_export_file(pack->id, path, err, sizeof(err))) {
+        set_status(app, "Exported icon pack '%s' (%d icons) to %s",
+                   pack->name, pack->symbol_count, path);
+    } else {
+        set_status(app, "Pack export failed: %s", err);
+    }
+    g_free(path);
+}
+
+typedef struct {
+    App *app;
+    GtkWidget *dialog;
+    GtkWidget *listbox;
+    GtkWidget *summary_label;
+} PackMgrCtx;
+
+static void pack_mgr_refresh(PackMgrCtx *ctx);
+
+static void on_pack_mgr_toggle(GtkToggleButton *tb, gpointer userdata) {
+    PackMgrCtx *ctx = (PackMgrCtx *)userdata;
+    const char *pid = (const char *)g_object_get_data(G_OBJECT(tb), "pack-id");
+    if (!pid) return;
+    icon_packs_set_enabled(pid, gtk_toggle_button_get_active(tb) ? 1 : 0);
+    rebuild_symbol_palette(ctx->app, NULL);
+}
+
+static void on_pack_mgr_export(GtkButton *btn, gpointer userdata) {
+    PackMgrCtx *ctx = (PackMgrCtx *)userdata;
+    const char *pid = (const char *)g_object_get_data(G_OBJECT(btn), "pack-id");
+    if (!pid) return;
+    action_export_icon_pack(ctx->app, pid, GTK_WINDOW(ctx->dialog));
+}
+
+static void on_pack_mgr_remove(GtkButton *btn, gpointer userdata) {
+    PackMgrCtx *ctx = (PackMgrCtx *)userdata;
+    const char *pid = (const char *)g_object_get_data(G_OBJECT(btn), "pack-id");
+    if (!pid) return;
+    char err[256] = "";
+    if (icon_packs_remove(pid, 1, err, sizeof(err))) {
+        rebuild_symbol_palette(ctx->app, NULL);
+        mark_project_changed(ctx->app, 0);
+        set_status(ctx->app, "Removed custom icon pack: %s", pid);
+        pack_mgr_refresh(ctx);
+    } else {
+        set_status(ctx->app, "Remove pack failed: %s", err);
+    }
+}
+
+static void on_pack_mgr_import(GtkButton *btn, gpointer userdata) {
+    (void)btn;
+    PackMgrCtx *ctx = (PackMgrCtx *)userdata;
+    action_import_icon_pack(ctx->app, GTK_WINDOW(ctx->dialog));
+    pack_mgr_refresh(ctx);
+}
+
+static void on_pack_mgr_reload(GtkButton *btn, gpointer userdata) {
+    (void)btn;
+    PackMgrCtx *ctx = (PackMgrCtx *)userdata;
+    icon_packs_clear();
+    int n = icon_packs_load_default(ctx->app->argv0);
+    rebuild_symbol_palette(ctx->app, NULL);
+    mark_project_changed(ctx->app, 0);
+    set_status(ctx->app, "Reloaded %d icon packs (%d symbols)", n, symbols_count());
+    pack_mgr_refresh(ctx);
+}
+
+static void pack_mgr_refresh(PackMgrCtx *ctx) {
+    GList *children = gtk_container_get_children(GTK_CONTAINER(ctx->listbox));
+    for (GList *l = children; l; l = l->next) {
+        gtk_widget_destroy(GTK_WIDGET(l->data));
+    }
+    g_list_free(children);
+
+    int npacks = icon_packs_count();
+    char user_dir[1024];
+    icon_packs_get_user_dir(user_dir, sizeof(user_dir));
+    char summary[1280];
+    snprintf(summary, sizeof(summary),
+             "%d packs loaded (%d total icons)  •  User packs folder: %s",
+             npacks, symbols_count(), user_dir);
+    gtk_label_set_text(GTK_LABEL(ctx->summary_label), summary);
+
+    for (int i = 0; i < npacks; i++) {
+        const IconPack *p = icon_packs_get(i);
+        GtkWidget *row_hb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+        gtk_container_set_border_width(GTK_CONTAINER(row_hb), 6);
+
+        GtkWidget *chk = gtk_check_button_new();
+        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(chk), p->enabled ? TRUE : FALSE);
+        gtk_widget_set_tooltip_text(chk, "Show or hide this pack in the symbol palette");
+        g_object_set_data_full(G_OBJECT(chk), "pack-id", g_strdup(p->id), g_free);
+        g_signal_connect(chk, "toggled", G_CALLBACK(on_pack_mgr_toggle), ctx);
+
+        GtkWidget *info_vb = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+        char title_txt[256];
+        snprintf(title_txt, sizeof(title_txt), "%s  (%s)  —  %d icons  [%s]",
+                 p->name, p->id, p->symbol_count, p->builtin ? "Built-in" : "Custom");
+        GtkWidget *lbl_title = gtk_label_new(title_txt);
+        gtk_label_set_xalign(GTK_LABEL(lbl_title), 0.0f);
+        gtk_style_context_add_class(gtk_widget_get_style_context(lbl_title), "section-hdr");
+
+        char sub_txt[512];
+        snprintf(sub_txt, sizeof(sub_txt), "%s%s%s%s%s",
+                 (p->description && p->description[0]) ? p->description : "Modular vector icon pack",
+                 (p->author && p->author[0]) ? "  •  " : "",
+                 (p->author && p->author[0]) ? p->author : "",
+                 (p->version && p->version[0]) ? "  •  v" : "",
+                 (p->version && p->version[0]) ? p->version : "");
+        GtkWidget *lbl_sub = gtk_label_new(sub_txt);
+        gtk_label_set_xalign(GTK_LABEL(lbl_sub), 0.0f);
+        gtk_label_set_ellipsize(GTK_LABEL(lbl_sub), PANGO_ELLIPSIZE_END);
+        gtk_style_context_add_class(gtk_widget_get_style_context(lbl_sub), "prop-lbl");
+
+        gtk_box_pack_start(GTK_BOX(info_vb), lbl_title, FALSE, FALSE, 0);
+        gtk_box_pack_start(GTK_BOX(info_vb), lbl_sub, FALSE, FALSE, 0);
+
+        GtkWidget *b_exp = gtk_button_new_with_label("Export…");
+        g_object_set_data_full(G_OBJECT(b_exp), "pack-id", g_strdup(p->id), g_free);
+        g_signal_connect(b_exp, "clicked", G_CALLBACK(on_pack_mgr_export), ctx);
+
+        gtk_box_pack_start(GTK_BOX(row_hb), chk, FALSE, FALSE, 0);
+        gtk_box_pack_start(GTK_BOX(row_hb), info_vb, TRUE, TRUE, 0);
+        gtk_box_pack_start(GTK_BOX(row_hb), b_exp, FALSE, FALSE, 0);
+
+        if (!p->builtin) {
+            GtkWidget *b_rm = gtk_button_new_with_label("Remove");
+            gtk_widget_set_tooltip_text(b_rm, "Unload and delete this custom icon pack");
+            g_object_set_data_full(G_OBJECT(b_rm), "pack-id", g_strdup(p->id), g_free);
+            g_signal_connect(b_rm, "clicked", G_CALLBACK(on_pack_mgr_remove), ctx);
+            gtk_box_pack_start(GTK_BOX(row_hb), b_rm, FALSE, FALSE, 0);
+        }
+
+        gtk_container_add(GTK_CONTAINER(ctx->listbox), row_hb);
+    }
+    gtk_widget_show_all(ctx->listbox);
+}
+
+static void open_pack_manager_dialog(App *app) {
+    GtkWidget *dlg = gtk_dialog_new_with_buttons(
+        "Modular Icon Packs", GTK_WINDOW(app->window),
+        GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+        "_Close", GTK_RESPONSE_CLOSE, NULL);
+    gtk_window_set_default_size(GTK_WINDOW(dlg), 680, 460);
+
+    GtkWidget *content = gtk_dialog_get_content_area(GTK_DIALOG(dlg));
+    gtk_container_set_border_width(GTK_CONTAINER(content), 10);
+    gtk_box_set_spacing(GTK_BOX(content), 8);
+
+    PackMgrCtx ctx;
+    ctx.app = app;
+    ctx.dialog = dlg;
+
+    GtkWidget *top_hb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    ctx.summary_label = gtk_label_new("");
+    gtk_label_set_xalign(GTK_LABEL(ctx.summary_label), 0.0f);
+    gtk_label_set_ellipsize(GTK_LABEL(ctx.summary_label), PANGO_ELLIPSIZE_MIDDLE);
+    gtk_style_context_add_class(gtk_widget_get_style_context(ctx.summary_label), "prop-lbl");
+
+    GtkWidget *b_imp = gtk_button_new_with_label("Import Pack…");
+    GtkWidget *b_rel = gtk_button_new_with_label("Reload All");
+    g_signal_connect(b_imp, "clicked", G_CALLBACK(on_pack_mgr_import), &ctx);
+    g_signal_connect(b_rel, "clicked", G_CALLBACK(on_pack_mgr_reload), &ctx);
+
+    gtk_box_pack_start(GTK_BOX(top_hb), ctx.summary_label, TRUE, TRUE, 0);
+    gtk_box_pack_start(GTK_BOX(top_hb), b_imp, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(top_hb), b_rel, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(content), top_hb, FALSE, FALSE, 0);
+
+    GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
+                                   GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    ctx.listbox = gtk_list_box_new();
+    gtk_list_box_set_selection_mode(GTK_LIST_BOX(ctx.listbox), GTK_SELECTION_NONE);
+    gtk_container_add(GTK_CONTAINER(scroll), ctx.listbox);
+    gtk_box_pack_start(GTK_BOX(content), scroll, TRUE, TRUE, 0);
+
+    pack_mgr_refresh(&ctx);
+    gtk_widget_show_all(dlg);
+    gtk_dialog_run(GTK_DIALOG(dlg));
+    gtk_widget_destroy(dlg);
 }
 
 /* ============================================================================
@@ -2041,9 +2413,12 @@ static int run_headless_self_test(const char *out_dir) {
     int cg_idx[64], cg_cnt = 0;
     for (int i = 0; i < nsym && cg_cnt < 64; i++) {
         const SymbolDef *s = symbols_get(i);
-        if (s->category == SYM_CAT_CORPS || s->category == SYM_CAT_GANGS) cg_idx[cg_cnt++] = i;
+        if (s->pack_id && (strcmp(s->pack_id, "corps") == 0 || strcmp(s->pack_id, "gangs") == 0)) {
+            cg_idx[cg_cnt++] = i;
+        }
     }
     int cg_cols = 6, cg_rows = (cg_cnt + cg_cols - 1) / cg_cols;
+    if (cg_rows < 1) cg_rows = 1;
     cairo_surface_t *cg_sheet = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, cg_cols * 160, cg_rows * 160);
     cairo_t *cg_cr = cairo_create(cg_sheet);
     cairo_set_source_rgb(cg_cr, 0.03, 0.05, 0.08);
@@ -2055,7 +2430,7 @@ static int run_headless_self_test(const char *out_dir) {
         cairo_save(cg_cr);
         cairo_translate(cg_cr, cx, cy);
         cairo_scale(cg_cr, 0.56, 0.56);
-        if (s->category == SYM_CAT_CORPS)
+        if (s->pack_id && strcmp(s->pack_id, "corps") == 0)
             symbol_draw_cairo(cg_cr, s, STYLE_FILL, 0.37, 0.96, 1.0, 1.0, 0.36, 0.36, 7.0, 1.0);
         else
             symbol_draw_cairo(cg_cr, s, STYLE_FILL, 1.0, 0.36, 0.42, 0.37, 0.96, 1.0, 7.0, 1.0);
@@ -2110,7 +2485,29 @@ static int run_headless_self_test(const char *out_dir) {
     snprintf(path, sizeof(path), "%s/logo_holocall.gif", out_dir);
     if (!export_holocall_gif(&p2, path, NULL, NULL, err, sizeof(err))) { fprintf(stderr, "FAIL gif: %s\n", err); return 1; }
 
-    printf("SELF-TEST OK (%d symbols, %d layers, JSON/SVG/PNG/GIF verified)\n", nsym, p2.layer_count);
+    /* 4. Verify modular icon pack export & re-import round-trip */
+    if (icon_packs_find("common")) {
+        snprintf(path, sizeof(path), "%s/exported_common.holopack.json", out_dir);
+        if (!icon_pack_export_file("common", path, err, sizeof(err))) {
+            fprintf(stderr, "FAIL pack export: %s\n", err);
+            return 1;
+        }
+        IconPack parsed;
+        if (!icon_pack_parse_json_file(path, &parsed, err, sizeof(err))) {
+            fprintf(stderr, "FAIL pack re-parse: %s\n", err);
+            return 1;
+        }
+        int orig_cnt = icon_packs_find("common")->symbol_count;
+        int ok_cnt = (parsed.symbol_count == orig_cnt);
+        icon_pack_free_contents(&parsed);
+        if (!ok_cnt) {
+            fprintf(stderr, "FAIL pack round-trip symbol count mismatch\n");
+            return 1;
+        }
+    }
+
+    printf("SELF-TEST OK (%d packs, %d symbols, %d layers, JSON/SVG/PNG/GIF/PACK verified)\n",
+           icon_packs_count(), nsym, p2.layer_count);
     return 0;
 }
 
@@ -2118,20 +2515,149 @@ static int run_headless_self_test(const char *out_dir) {
  * Main entry point
  * ========================================================================== */
 
+static void print_usage(const char *prog) {
+    printf("Usage: %s [options] [project.holologo.json]\n"
+           "Options:\n"
+           "  --packs-dir <dir>                  Load bundled icon packs from <dir>\n"
+           "  --user-packs-dir <dir>             Override user-imported icon packs directory\n"
+           "  --list-packs                       List all loaded modular icon packs\n"
+           "  --export-pack <pack_id> <out.json> Export a loaded icon pack to .holopack.json\n"
+           "  --import-pack <in.holopack.json>   Validate and install an icon pack into user packs dir\n"
+           "  --remove-pack <pack_id>            Remove a custom installed icon pack\n"
+           "  --self-test <out_dir>              Run headless verification suite\n"
+           "  -h, --help                         Show this help message\n",
+           prog);
+}
+
 int main(int argc, char **argv) {
     srand((unsigned int)time(NULL));
 
-    if (argc >= 3 && strcmp(argv[1], "--self-test") == 0) {
-        return run_headless_self_test(argv[2]);
+    /* Pre-scan optional directory overrides and --help */
+    const char *packs_dir_override = NULL;
+    const char *user_dir_override = NULL;
+    const char *project_arg = NULL;
+    int do_self_test = 0;       const char *self_test_dir = NULL;
+    int do_list_packs = 0;
+    int do_export_pack = 0;     const char *exp_pack_id = NULL; const char *exp_pack_out = NULL;
+    int do_import_pack = 0;     const char *imp_pack_in = NULL;
+    int do_remove_pack = 0;     const char *rm_pack_id = NULL;
+
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+            print_usage(argv[0]);
+            return 0;
+        } else if (strcmp(argv[i], "--packs-dir") == 0 && i + 1 < argc) {
+            packs_dir_override = argv[++i];
+        } else if (strcmp(argv[i], "--user-packs-dir") == 0 && i + 1 < argc) {
+            user_dir_override = argv[++i];
+        } else if (strcmp(argv[i], "--self-test") == 0 && i + 1 < argc) {
+            do_self_test = 1;
+            self_test_dir = argv[++i];
+        } else if (strcmp(argv[i], "--list-packs") == 0) {
+            do_list_packs = 1;
+        } else if (strcmp(argv[i], "--export-pack") == 0 && i + 2 < argc) {
+            do_export_pack = 1;
+            exp_pack_id = argv[++i];
+            exp_pack_out = argv[++i];
+        } else if (strcmp(argv[i], "--import-pack") == 0 && i + 1 < argc) {
+            do_import_pack = 1;
+            imp_pack_in = argv[++i];
+        } else if (strcmp(argv[i], "--remove-pack") == 0 && i + 1 < argc) {
+            do_remove_pack = 1;
+            rm_pack_id = argv[++i];
+        } else if (argv[i][0] != '-') {
+            project_arg = argv[i];
+        }
     }
-    if (argc >= 2 && (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0)) {
-        printf("Usage: %s [project.holologo.json | --self-test <out_dir>]\n", argv[0]);
+
+    if (user_dir_override) {
+        icon_packs_set_user_dir(user_dir_override);
+    }
+    if (packs_dir_override) {
+        icon_packs_load_dir(packs_dir_override, 1);
+        char udir[1024];
+        icon_packs_get_user_dir(udir, sizeof(udir));
+        if (udir[0] && g_file_test(udir, G_FILE_TEST_IS_DIR)) {
+            icon_packs_load_dir(udir, 0);
+        }
+    } else {
+        icon_packs_load_default(argv[0]);
+    }
+
+    if (do_import_pack) {
+        char pid[128] = "", err[256] = "";
+        if (!icon_pack_import_file(imp_pack_in, 1, pid, sizeof(pid), err, sizeof(err))) {
+            fprintf(stderr, "error: %s\n", err);
+            icon_packs_clear();
+            return 1;
+        }
+        const IconPack *p = icon_packs_find(pid);
+        printf("IMPORTED PACK %s (%s, %d symbols)\n",
+               pid, p ? p->name : pid, p ? p->symbol_count : 0);
+        icon_packs_clear();
         return 0;
+    }
+
+    if (do_export_pack) {
+        char err[256] = "";
+        if (!icon_pack_export_file(exp_pack_id, exp_pack_out, err, sizeof(err))) {
+            fprintf(stderr, "error: %s\n", err);
+            icon_packs_clear();
+            return 1;
+        }
+        const IconPack *p = icon_packs_find(exp_pack_id);
+        printf("EXPORTED PACK %s (%d symbols) -> %s\n",
+               exp_pack_id, p ? p->symbol_count : 0, exp_pack_out);
+        icon_packs_clear();
+        return 0;
+    }
+
+    if (do_remove_pack) {
+        char err[256] = "";
+        const IconPack *p = icon_packs_find(rm_pack_id);
+        if (!p) {
+            fprintf(stderr, "error: icon pack not found: %s\n", rm_pack_id);
+            icon_packs_clear();
+            return 1;
+        }
+        if (p->builtin) {
+            fprintf(stderr, "error: cannot delete built-in pack '%s'\n", rm_pack_id);
+            icon_packs_clear();
+            return 1;
+        }
+        if (!icon_packs_remove(rm_pack_id, 1, err, sizeof(err))) {
+            fprintf(stderr, "error: %s\n", err);
+            icon_packs_clear();
+            return 1;
+        }
+        printf("REMOVED PACK %s\n", rm_pack_id);
+        icon_packs_clear();
+        return 0;
+    }
+
+    if (do_list_packs) {
+        int n = icon_packs_count();
+        for (int i = 0; i < n; i++) {
+            const IconPack *p = icon_packs_get(i);
+            printf("%s\t%s\t%d\t%s\t%s\n",
+                   p->id, p->name, p->symbol_count,
+                   p->builtin ? "builtin" : "custom",
+                   p->version ? p->version : "1.0");
+        }
+        icon_packs_clear();
+        return 0;
+    }
+
+    if (do_self_test) {
+        int rc = run_headless_self_test(self_test_dir);
+        icon_packs_clear();
+        return rc;
     }
 
     gtk_init(&argc, &argv);
 
     App *app = (App *)calloc(1, sizeof(App));
+    snprintf(app->argv0, sizeof(app->argv0), "%s", argv[0] ? argv[0] : "");
     app->show_grid = 1;
     app->snap_grid = 1;
     app->show_pfp_guide = 1;
@@ -2139,10 +2665,10 @@ int main(int argc, char **argv) {
     app->fixed_scale = 1;
     holo_renderer_init(&app->renderer);
 
-    if (argc >= 2 && argv[1][0] != '-') {
+    if (project_arg) {
         char err[256];
-        if (project_load_json(&app->proj, argv[1], err, sizeof(err))) {
-            snprintf(app->current_path, sizeof(app->current_path), "%s", argv[1]);
+        if (project_load_json(&app->proj, project_arg, err, sizeof(err))) {
+            snprintf(app->current_path, sizeof(app->current_path), "%s", project_arg);
         } else {
             fprintf(stderr, "Warning: %s — loading starter emblem\n", err);
             logo_project_init_starter(&app->proj);
@@ -2163,5 +2689,6 @@ int main(int argc, char **argv) {
     g_source_remove(timer_id);
     holo_renderer_free(&app->renderer);
     free(app);
+    icon_packs_clear();
     return 0;
 }

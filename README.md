@@ -61,10 +61,45 @@ Open an existing raw project directly from the command line:
 ```
 
 Features:
-- **169 categorized vector primitives** (**Common**, **Tech**, **Vapor**, **Cyber**, **Corps**, **Gangs**, **0-9**, **Crests**, **Regal**) plus custom **Text** layers.
-- **Black Ops 2–style layered editing**: direct drag/resize/rotate handles on a 512×512 canvas, Fixed Scale vs. Free Scale stretch, Flip H/V (`F`/`V`), Fill / Outline / Fill+Outline toggle (`O`), opacity, luminance & neon color swatches, snap-to-grid & center guides, PFP circular crop guide, layer stack reordering, duplicate (`Ctrl+D`), copy/paste, and 64-step Undo/Redo (`Ctrl+Z`/`Ctrl+Y`).
+- **Modular Icon Packs (`icon_packs/*.holopack.json`)**: all **169 built-in vector symbols** are packaged as 9 standalone JSON icon packs (**Common**, **Tech**, **Vapor**, **Cyber**, **Corps**, **Gangs**, **0-9**, **Crests**, **Regal**). Import custom `.holopack.json` packs, export any pack to share or edit, toggle packs on/off, or manage installed packs directly from the **Import… / Export… / Packs…** bar in the GUI (or via CLI flags `--list-packs`, `--import-pack`, `--export-pack`, `--remove-pack`, `--packs-dir`).
+- **Black Ops 2–style layered editing**: direct drag/resize/rotate handles on a 512×512 canvas, custom **Text** layers, Fixed Scale vs. Free Scale stretch, Flip H/V (`F`/`V`), Fill / Outline / Fill+Outline toggle (`O`), opacity, luminance & neon color swatches, snap-to-grid & center guides, PFP circular crop guide, layer stack reordering, duplicate (`Ctrl+D`), copy/paste, and 64-step Undo/Redo (`Ctrl+Z`/`Ctrl+Y`).
 - **Live animated Holocall preview** sharing all 18 `holocall.py` / `presets/*.json` parameters.
 - **Save/Load raw projects** (`.holologo.json`) and export **Static PNG** (holocall or raw transparent logo), **Animated GIF** (0.15s direct `ffmpeg` pipe with built-in pure-C GIF89a fallback), and **SVG** (raw vector logo or `holocall.py`-identical animated holocall SVG).
+
+#### Creating & Sharing Custom Icon Packs (`.holopack.json`)
+
+Every pack uses the `holocall_icon_pack_v1` JSON schema with normalized `[-100, +100]` SVG path coordinates (`M/L/H/V/C/Q/Z`):
+
+```json
+{
+  "format": "holocall_icon_pack_v1",
+  "id": "my_custom_pack",
+  "name": "My Pack",
+  "description": "Custom vector emblems",
+  "author": "Your Name",
+  "version": "1.0",
+  "order": 100,
+  "symbols": [
+    {
+      "id": "my_custom_bolt",
+      "name": "Cyber Bolt",
+      "fill_path": "M10,-90 L-45,5 L0,5 L-15,90 L45,-10 L0,-10 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false
+    }
+  ]
+}
+```
+
+CLI pack management examples:
+
+```bash
+./holo_studio --list-packs
+./holo_studio --export-pack common my_common_template.holopack.json
+./holo_studio --import-pack my_custom_pack.holopack.json
+./holo_studio --remove-pack my_custom_pack
+```
 
 ### 2. Browser Studio (`studio.html`)
 

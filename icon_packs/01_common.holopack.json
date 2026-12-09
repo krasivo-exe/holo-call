@@ -1,0 +1,203 @@
+{
+  "format": "holocall_icon_pack_v1",
+  "id": "common",
+  "name": "Common",
+  "description": "Essential geometric shapes, stars, shields, crowns, and basic emblems",
+  "author": "Holocall Studio",
+  "version": "1.0",
+  "order": 10,
+  "symbols": [
+    {
+      "id": "common_square",
+      "name": "Square",
+      "fill_path": "M-82,-82 L82,-82 L82,82 L-82,82 Z",
+      "stroke_path": null,
+      "default_stroke": 7.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_rounded_sq",
+      "name": "Rounded Box",
+      "fill_path": "M-56,-84 L56,-84 C72,-84 84,-72 84,-56 L84,56 C84,72 72,84 56,84 L-56,84 C-72,84 -84,72 -84,56 L-84,-56 C-84,-72 -72,-84 -56,-84 Z",
+      "stroke_path": null,
+      "default_stroke": 7.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_circle",
+      "name": "Circle",
+      "fill_path": "M0,-88 C48.6,-88 88,-48.6 88,0 C88,48.6 48.6,88 0,88 C-48.6,88 -88,48.6 -88,0 C-88,-48.6 -48.6,-88 0,-88 Z",
+      "stroke_path": null,
+      "default_stroke": 7.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_ring",
+      "name": "Ring",
+      "fill_path": "M0,-88 C48.6,-88 88,-48.6 88,0 C88,48.6 48.6,88 0,88 C-48.6,88 -88,48.6 -88,0 C-88,-48.6 -48.6,-88 0,-88 Z M0,-54 C29.8,-54 54,-29.8 54,0 C54,29.8 29.8,54 0,54 C-29.8,54 -54,29.8 -54,0 C-54,-29.8 -29.8,-54 0,-54 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_triangle",
+      "name": "Triangle",
+      "fill_path": "M0,-88 L88,76 L-88,76 Z",
+      "stroke_path": null,
+      "default_stroke": 7.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_right_tri",
+      "name": "Right Triangle",
+      "fill_path": "M-84,-84 L84,84 L-84,84 Z",
+      "stroke_path": null,
+      "default_stroke": 7.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_diamond",
+      "name": "Diamond",
+      "fill_path": "M0,-92 L78,0 L0,92 L-78,0 Z",
+      "stroke_path": null,
+      "default_stroke": 7.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_pentagon",
+      "name": "Pentagon",
+      "fill_path": "M0,-90 L85.6,-27.8 L52.9,72.8 L-52.9,72.8 L-85.6,-27.8 Z",
+      "stroke_path": null,
+      "default_stroke": 7.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_hexagon",
+      "name": "Hexagon",
+      "fill_path": "M0,-90 L78,-45 L78,45 L0,90 L-78,45 L-78,-45 Z",
+      "stroke_path": null,
+      "default_stroke": 7.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_octagon",
+      "name": "Octagon",
+      "fill_path": "M-36,-88 L36,-88 L88,-36 L88,36 L36,88 L-36,88 L-88,36 L-88,-36 Z",
+      "stroke_path": null,
+      "default_stroke": 7.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_star5",
+      "name": "5-Pt Star",
+      "fill_path": "M0,-92 L22,-28 L88,-28 L35,12 L55,78 L0,38 L-55,78 L-35,12 L-88,-28 L-22,-28 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_spark4",
+      "name": "4-Pt Spark",
+      "fill_path": "M0,-94 Q12,-12 94,0 Q12,12 0,94 Q-12,12 -94,0 Q-12,-12 0,-94 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_star8",
+      "name": "8-Pt Burst",
+      "fill_path": "M0,-94 L18,-44 L66,-66 L44,-18 L94,0 L44,18 L66,66 L18,44 L0,94 L-18,44 L-66,66 L-44,18 L-94,0 L-44,-18 L-66,-66 L-18,-44 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_heart",
+      "name": "Heart",
+      "fill_path": "M0,84 C-16,66 -88,24 -88,-28 C-88,-66 -58,-86 -28,-86 C-12,-86 0,-74 0,-58 C0,-74 12,-86 28,-86 C58,-86 88,-66 88,-28 C88,24 16,66 0,84 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_shield",
+      "name": "Shield",
+      "fill_path": "M0,-92 L78,-62 L78,4 C78,48 42,76 0,94 C-42,76 -78,48 -78,4 L-78,-62 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_crown",
+      "name": "Crown",
+      "fill_path": "M-84,54 L-90,-38 L-42,6 L0,-66 L42,6 L90,-38 L84,54 Z M-84,66 L84,66 L84,84 L-84,84 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_bolt",
+      "name": "Lightning",
+      "fill_path": "M14,-94 L-64,8 L-4,8 L-28,94 L66,-14 L6,-14 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_arrow",
+      "name": "Chevron Arrow",
+      "fill_path": "M0,-90 L84,12 L42,12 L42,86 L-42,86 L-42,12 L-84,12 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_crescent",
+      "name": "Crescent Moon",
+      "fill_path": "M26,-86 C-26,-86 -72,-46 -72,4 C-72,54 -26,90 26,90 C54,90 76,78 90,62 C68,68 48,64 30,52 C-2,30 -4,-22 26,-52 C42,-68 64,-74 84,-70 C68,-82 48,-86 26,-86 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_skull",
+      "name": "Emblem Skull",
+      "fill_path": "M0,-90 C52,-90 80,-56 80,-12 C80,14 66,30 56,42 L52,86 L34,86 L34,64 L20,64 L20,86 L6,86 L6,64 L-6,64 L-6,86 L-20,86 L-20,64 L-34,64 L-34,86 L-52,86 L-56,42 C-66,30 -80,14 -80,-12 C-80,-56 -52,-90 0,-90 Z M-46,-16 L-14,-8 L-20,18 L-50,12 Z M46,-16 L50,12 L20,18 L14,-8 Z M0,18 L12,44 L-12,44 Z",
+      "stroke_path": null,
+      "default_stroke": 5.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_cross",
+      "name": "Plus / Cross",
+      "fill_path": "M-26,-88 L26,-88 L26,-26 L88,-26 L88,26 L26,26 L26,88 L-26,88 L-26,26 L-88,26 L-88,-26 L-26,-26 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false
+    },
+    {
+      "id": "common_wing",
+      "name": "Emblem Wing",
+      "fill_path": "M-88,68 C-74,10 -34,-54 90,-82 C54,-46 28,-22 6,-8 L80,-22 C44,8 14,22 -14,26 L56,22 C18,46 -22,60 -58,64 L16,66 C-20,82 -56,84 -88,68 Z",
+      "stroke_path": null,
+      "default_stroke": 5.5,
+      "default_outline": false
+    },
+    {
+      "id": "common_eye",
+      "name": "Cyber Eye",
+      "fill_path": "M-94,0 C-56,-56 56,-56 94,0 C56,56 -56,56 -94,0 Z M0,-34 C18.8,-34 34,-18.8 34,0 C34,18.8 18.8,34 0,34 C-18.8,34 -34,18.8 -34,0 C-34,-18.8 -18.8,-34 0,-34 Z M0,-14 C7.7,-14 14,-7.7 14,0 C14,7.7 7.7,14 0,14 C-7.7,14 -14,7.7 -14,0 C-14,-7.7 -7.7,-14 0,-14 Z",
+      "stroke_path": null,
+      "default_stroke": 5.5,
+      "default_outline": false
+    },
+    {
+      "id": "common_arch",
+      "name": "Half Circle",
+      "fill_path": "M-88,44 C-88,-28 -48,-76 0,-76 C48,-76 88,-28 88,44 Z",
+      "stroke_path": null,
+      "default_stroke": 6.0,
+      "default_outline": false
+    }
+  ]
+}

@@ -515,3 +515,178 @@ int project_load_json(LogoProject *proj, const char *path, char *errbuf, size_t 
     jval_free(root);
     return 1;
 }
+
+/* ============================================================================
+ * Modular Icon Pack JSON I/O (.holopack.json)
+ * ========================================================================== */
+
+static char *io_dup_str(const char *s) {
+    if (!s) return NULL;
+    size_t n = strlen(s) + 1;
+    char *out = (char *)malloc(n);
+    if (out) memcpy(out, s, n);
+    return out;
+}
+
+static int is_valid_slug(const char *s) {
+    if (!s || !s[0]) return 0;
+    size_t n = 0;
+    for (const unsigned char *p = (const unsigned char *)s; *p; p++, n++) {
+        if (n >= 63) return 0;
+        if (!(isalnum(*p) || *p == '_' || *p == '-')) return 0;
+    }
+    return 1;
+}
+
+int icon_pack_parse_json_file(const char *path, IconPack *out_pack, char *errbuf, size_t errsz) {
+    if (!path || !out_pack) return 0;
+    char *txt = read_entire_file(path);
+    if (!txt) {
+        if (errbuf) snprintf(errbuf, errsz, "Cannot read icon pack file: %s", path);
+        return 0;
+    }
+    const char *p = txt;
+    JVal *root = jparse_value(&p);
+    free(txt);
+    if (!root || root->type != JT_OBJ) {
+        jval_free(root);
+        if (errbuf) snprintf(errbuf, errsz, "Invalid icon pack JSON: %s", path);
+        return 0;
+    }
+
+    const JVal *vfmt = jobj_get(root, "format");
+    if (!vfmt || vfmt->type != JT_STR || !vfmt->sval ||
+        strcmp(vfmt->sval, "holocall_icon_pack_v1") != 0) {
+        jval_free(root);
+        if (errbuf) snprintf(errbuf, errsz, "Not a holocall_icon_pack_v1 file: %s", path);
+        return 0;
+    }
+
+    const JVal *vid   = jobj_get(root, "id");
+    const JVal *vname = jobj_get(root, "name");
+    const JVal *vsyms = jobj_get(root, "symbols");
+    if (!vid || vid->type != JT_STR || !is_valid_slug(vid->sval)) {
+        jval_free(root);
+        if (errbuf) snprintf(errbuf, errsz, "Icon pack 'id' must be 1-63 chars [a-zA-Z0-9_-]");
+        return 0;
+    }
+    if (!vname || vname->type != JT_STR || !vname->sval || !vname->sval[0]) {
+        if (errbuf) snprintf(errbuf, errsz, "Icon pack '%s' is missing a display 'name'", vid->sval);
+        jval_free(root);
+        return 0;
+    }
+    if (!vsyms || vsyms->type != JT_ARR || vsyms->count == 0) {
+        if (errbuf) snprintf(errbuf, errsz, "Icon pack '%s' must contain at least one symbol", vid->sval);
+        jval_free(root);
+        return 0;
+    }
+
+    IconPack tmp;
+    memset(&tmp, 0, sizeof(tmp));
+    tmp.id          = io_dup_str(vid->sval);
+    tmp.name        = io_dup_str(vname->sval);
+    const JVal *vd  = jobj_get(root, "description");
+    const JVal *va  = jobj_get(root, "author");
+    const JVal *vv  = jobj_get(root, "version");
+    tmp.description = io_dup_str((vd && vd->type == JT_STR && vd->sval) ? vd->sval : "");
+    tmp.author      = io_dup_str((va && va->type == JT_STR && va->sval) ? va->sval : "");
+    tmp.version     = io_dup_str((vv && vv->type == JT_STR && vv->sval) ? vv->sval : "1.0");
+    tmp.source_path = io_dup_str(path);
+    tmp.order       = jget_int(root, "order", 100);
+    tmp.builtin     = 0;
+    tmp.enabled     = 1;
+
+    tmp.symbols = (SymbolDef *)calloc(vsyms->count, sizeof(SymbolDef));
+    if (!tmp.symbols) {
+        if (errbuf) snprintf(errbuf, errsz, "Out of memory loading icon pack");
+        icon_pack_free_contents(&tmp);
+        jval_free(root);
+        return 0;
+    }
+
+    for (size_t i = 0; i < vsyms->count; i++) {
+        const JVal *so = vsyms->items[i];
+        if (!so || so->type != JT_OBJ) {
+            if (errbuf) snprintf(errbuf, errsz, "Symbol #%zu in pack '%s' is not an object", i, vid->sval);
+            icon_pack_free_contents(&tmp);
+            jval_free(root);
+            return 0;
+        }
+        const JVal *sid = jobj_get(so, "id");
+        const JVal *snm = jobj_get(so, "name");
+        const JVal *sfp = jobj_get(so, "fill_path");
+        const JVal *ssp = jobj_get(so, "stroke_path");
+
+        if (!sid || sid->type != JT_STR || !is_valid_slug(sid->sval) || strcmp(sid->sval, "text") == 0) {
+            if (errbuf) snprintf(errbuf, errsz, "Invalid symbol id at index %zu in pack '%s'", i, vid->sval);
+            icon_pack_free_contents(&tmp);
+            jval_free(root);
+            return 0;
+        }
+        if (!snm || snm->type != JT_STR || !snm->sval || !snm->sval[0]) {
+            if (errbuf) snprintf(errbuf, errsz, "Symbol '%s' missing name", sid->sval);
+            icon_pack_free_contents(&tmp);
+            jval_free(root);
+            return 0;
+        }
+        const char *fp = (sfp && sfp->type == JT_STR && sfp->sval && sfp->sval[0]) ? sfp->sval : NULL;
+        const char *sp = (ssp && ssp->type == JT_STR && ssp->sval && ssp->sval[0]) ? ssp->sval : NULL;
+        if (!fp && !sp) {
+            if (errbuf) snprintf(errbuf, errsz, "Symbol '%s' must define fill_path and/or stroke_path", sid->sval);
+            icon_pack_free_contents(&tmp);
+            jval_free(root);
+            return 0;
+        }
+
+        SymbolDef *dst = &tmp.symbols[tmp.symbol_count++];
+        dst->id              = io_dup_str(sid->sval);
+        dst->name            = io_dup_str(snm->sval);
+        dst->pack_id         = io_dup_str(tmp.id);
+        dst->fill_path       = io_dup_str(fp);
+        dst->stroke_path     = io_dup_str(sp);
+        dst->default_stroke  = jget_dbl(so, "default_stroke", 6.0);
+        if (dst->default_stroke <= 0.0) dst->default_stroke = 6.0;
+        dst->default_outline = jget_int(so, "default_outline", 0) ? 1 : 0;
+    }
+
+    *out_pack = tmp;
+    jval_free(root);
+    return 1;
+}
+
+int icon_pack_write_json_file(const IconPack *pack, const char *path, char *errbuf, size_t errsz) {
+    if (!pack || !path) return 0;
+    FILE *f = fopen(path, "wb");
+    if (!f) {
+        if (errbuf) snprintf(errbuf, errsz, "Cannot write icon pack file: %s", path);
+        return 0;
+    }
+    fputs("{\n", f);
+    fputs("  \"format\": \"holocall_icon_pack_v1\",\n", f);
+    fputs("  \"id\": ", f);          write_json_escaped(f, pack->id ? pack->id : "custom"); fputs(",\n", f);
+    fputs("  \"name\": ", f);        write_json_escaped(f, pack->name ? pack->name : "Custom"); fputs(",\n", f);
+    fputs("  \"description\": ", f); write_json_escaped(f, pack->description ? pack->description : ""); fputs(",\n", f);
+    fputs("  \"author\": ", f);      write_json_escaped(f, pack->author ? pack->author : ""); fputs(",\n", f);
+    fputs("  \"version\": ", f);     write_json_escaped(f, pack->version ? pack->version : "1.0"); fputs(",\n", f);
+    fprintf(f, "  \"order\": %d,\n", pack->order);
+    fputs("  \"symbols\": [\n", f);
+    for (int i = 0; i < pack->symbol_count; i++) {
+        const SymbolDef *s = &pack->symbols[i];
+        fputs("    {\n", f);
+        fputs("      \"id\": ", f);   write_json_escaped(f, s->id ? s->id : "");
+        fputs(",\n      \"name\": ", f); write_json_escaped(f, s->name ? s->name : "");
+        fputs(",\n      \"fill_path\": ", f);
+        if (s->fill_path && s->fill_path[0]) write_json_escaped(f, s->fill_path);
+        else fputs("null", f);
+        fputs(",\n      \"stroke_path\": ", f);
+        if (s->stroke_path && s->stroke_path[0]) write_json_escaped(f, s->stroke_path);
+        else fputs("null", f);
+        fprintf(f, ",\n      \"default_stroke\": %.4g,\n", s->default_stroke);
+        fprintf(f, "      \"default_outline\": %s\n", s->default_outline ? "true" : "false");
+        fprintf(f, "    }%s\n", (i + 1 < pack->symbol_count) ? "," : "");
+    }
+    fputs("  ]\n", f);
+    fputs("}\n", f);
+    fclose(f);
+    return 1;
+}

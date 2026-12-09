@@ -35,7 +35,7 @@ jobs:
         run: |
           mkdir -p dist/holo_studio-linux-x64
           cp holo_studio holocall.py studio.html README.md dist/holo_studio-linux-x64/
-          cp -r presets dist/holo_studio-linux-x64/
+          cp -r presets icon_packs dist/holo_studio-linux-x64/
           tar -C dist -czf dist/holo_studio-linux-x64.tar.gz holo_studio-linux-x64
 
       - name: Upload Linux release artifact

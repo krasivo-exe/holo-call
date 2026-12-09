@@ -32,6 +32,7 @@ rm -rf "$DIST_DIR"
 mkdir -p "$DIST_DIR"
 cp holo_studio.exe "$DIST_DIR/"
 cp -r presets "$DIST_DIR/"
+cp -r icon_packs "$DIST_DIR/"
 cp README.md "$DIST_DIR/"
 
 # Copy every non-Windows system DLL required by holo_studio.exe (transitively)
