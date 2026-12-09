@@ -307,16 +307,24 @@ def test_missing_tools_behavior(tmp, portrait_png):
     run_cli([portrait_png, "-o", svg_out, "--formats", "svg"], env=empty_env, expect_ok=True)
     assert os.path.isfile(svg_out + ".svg")
 
-    # PNG must fail cleanly with apt install librsvg2-bin
+    # PNG must fail cleanly with missing rsvg-convert message and OS-appropriate install hint
     res_png = run_cli([portrait_png, "-o", svg_out, "--formats", "png"], env=empty_env, expect_ok=False)
     assert res_png.returncode != 0
-    assert "sudo apt install librsvg2-bin" in res_png.stderr, res_png.stderr
+    assert "rsvg-convert" in res_png.stderr, res_png.stderr
+    if sys.platform.startswith("linux"):
+        assert "sudo apt install librsvg2-bin" in res_png.stderr, res_png.stderr
+    elif sys.platform == "darwin":
+        assert "brew install librsvg" in res_png.stderr, res_png.stderr
+    else:
+        assert "MSYS2/winget" in res_png.stderr, res_png.stderr
 
-    # GIF must fail cleanly with apt install librsvg2-bin ffmpeg
+    # GIF must fail cleanly with missing rsvg-convert & ffmpeg message
     res_gif = run_cli([portrait_png, "-o", svg_out, "--formats", "gif"], env=empty_env, expect_ok=False)
     assert res_gif.returncode != 0
-    assert "sudo apt install librsvg2-bin ffmpeg" in res_gif.stderr, res_gif.stderr
-    print("[PASS] missing tools: SVG succeeds; PNG/GIF exit cleanly with apt install command")
+    assert "rsvg-convert" in res_gif.stderr and "ffmpeg" in res_gif.stderr, res_gif.stderr
+    if sys.platform.startswith("linux"):
+        assert "sudo apt install librsvg2-bin ffmpeg" in res_gif.stderr, res_gif.stderr
+    print("[PASS] missing tools: SVG succeeds; PNG/GIF exit cleanly with OS-appropriate install hint")
 
 
 def test_security_and_bounds(tmp, portrait_png):

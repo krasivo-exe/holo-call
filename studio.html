@@ -1797,6 +1797,7 @@
   // Expose minimal test hooks on window for automated verification without polluting UI
   window.__holocallStudio = {
     getState: () => Object.assign({}, state),
+    sanitizeSettings: raw => sanitizeSettings(raw),
     makePlan: (o, box) => makePlan(o || state, box || LAYOUTS[(o || state).layout].box),
     buildSvg: (o, href, t, ns, scan) => buildSvg(o || state, href || currentImgHref, t, ns, scan)
   };

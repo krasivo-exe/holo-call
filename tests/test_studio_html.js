@@ -26,7 +26,7 @@ const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
 assert(scriptMatch, "could not locate inline script in studio.html");
 
 function makeDummyEl() {
-  const el = {
+  return {
     value: "",
     textContent: "",
     src: "",
@@ -38,7 +38,6 @@ function makeDummyEl() {
     appendChild() {},
     click() {},
   };
-  return el;
 }
 
 const sandbox = {
@@ -50,9 +49,16 @@ const sandbox = {
     activeElement: null,
   },
   requestAnimationFrame: () => {},
+  setTimeout,
+  clearTimeout,
+  TextEncoder,
+  TextDecoder,
+  btoa: (str) => Buffer.from(str, "binary").toString("base64"),
+  atob: (b64) => Buffer.from(b64, "base64").toString("binary"),
   URL: { createObjectURL: () => "blob:mock", revokeObjectURL() {} },
   Blob: class { constructor(parts, opts) { this.parts = parts; this.opts = opts; } },
   FileReader: class {},
+  Image: class {},
   console,
 };
 sandbox.window.window = sandbox.window;
@@ -71,10 +77,10 @@ const pyJson = execFileSync("python3", [
   `print(json.dumps(h.make_plan(o, h.LAYOUTS["call"]["box"])))`,
 ], { encoding: "utf8" });
 const pyPlan = JSON.parse(pyJson);
-const jsPlan = api.makePlan(
+const jsPlan = JSON.parse(JSON.stringify(api.makePlan(
   { seed: 42, bands: 4, glitch: 30 },
   [92, 120, 416, 510]
-);
+)));
 assert.deepStrictEqual(jsPlan, pyPlan, "studio.html makePlan drifted from holocall.py");
 console.log("[PASS] studio.html: exact Mulberry32 makePlan parity with holocall.py");
 
@@ -86,19 +92,16 @@ assert(svg.includes("&quot;"), "expected XML-escaped quotes in imgHref");
 console.log("[PASS] studio.html: imgHref XML escaping blocks attribute breakout (H-5)");
 
 // 3. Verify sanitizeSettings clamps extreme values (M-7)
-const clean = vm.runInContext(
-  'typeof sanitizeSettings === "function" ? sanitizeSettings({glow: 99999, contrast: 99, chroma: 999, size: 99999, gif_size: 99999, fps: 999, bands: 99}) : null',
-  sandbox
-);
-if (clean) {
-  assert.strictEqual(clean.glow, 12);
-  assert.strictEqual(clean.contrast, 2.5);
-  assert.strictEqual(clean.chroma, 20);
-  assert.strictEqual(clean.size, 4096);
-  assert.strictEqual(clean.gif_size, 1024);
-  assert.strictEqual(clean.fps, 30);
-  assert.strictEqual(clean.bands, 10);
-  console.log("[PASS] studio.html: sanitizeSettings clamps extreme bounds (M-7)");
-}
+const clean = JSON.parse(JSON.stringify(api.sanitizeSettings({
+  glow: 99999, contrast: 99, chroma: 999, size: 99999, gif_size: 99999, fps: 999, bands: 99
+})));
+assert.strictEqual(clean.glow, 12);
+assert.strictEqual(clean.contrast, 2.5);
+assert.strictEqual(clean.chroma, 20);
+assert.strictEqual(clean.size, 4096);
+assert.strictEqual(clean.gif_size, 1024);
+assert.strictEqual(clean.fps, 30);
+assert.strictEqual(clean.bands, 10);
+console.log("[PASS] studio.html: sanitizeSettings clamps extreme bounds (M-7)");
 
 console.log("\nAll studio.html parity & security tests passed!");
